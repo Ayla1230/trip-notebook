@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>旅行手帳</title>
+<meta name="theme-color" content="#F4F2E8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="旅行手帳">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500&display=swap">
+<style>
+:root{--bg:#F4F2E8;--card:#FFFEFA;--ink:#3B302B;--ink2:#76705F;--line:#E4DFCC;--acc:#B4462B;--soft:#E3EFF5;--hi:#8FC0DA;
+ --round:"Huninn","PingFang TC",system-ui,sans-serif;--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:linear-gradient(175deg,#DCEBF3 0%,#F4F2E8 40%,#E6EDD8 100%) fixed;color:var(--ink);font:16px/1.6 var(--sans);
+ padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) calc(32px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));min-height:100vh;overflow-x:clip}
+h1,h2,h3{font-family:var(--round);font-weight:400;margin:0;line-height:1.25}
+a{color:inherit}
+button,input,select{font:inherit}
+.wrap{max-width:640px;margin:0 auto}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:22px;box-shadow:0 4px 14px rgba(120,80,50,.07)}
+.muted{color:var(--ink2);font-size:14px;margin:0}
+.btn{border:0;border-radius:999px;padding:10px 20px;background:var(--acc);color:#fff;font-family:var(--round);font-size:16px;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* lock */
+.lock{min-height:90vh;display:flex;flex-direction:column;justify-content:center;gap:18px;max-width:380px;margin:0 auto}
+.lock img{width:150px;height:150px;border-radius:28px;align-self:center;box-shadow:0 6px 18px rgba(120,80,50,.18)}
+.lock h1{font-size:34px;text-align:center}
+.lock form{padding:18px;display:flex;flex-direction:column;gap:12px}
+.lock input[type=password],.lock input[type=text]{font-size:17px;border:1.5px solid var(--line);border-radius:14px;padding:11px 12px;background:#fff;width:100%}
+[hidden]{display:none!important}
+.lock .bio{background:var(--ink);font-size:17px}
+.lock label.chk{display:flex;gap:8px;align-items:center;font-size:14.5px;color:var(--ink2)}
+.err{color:#A3271B;font-size:14px;min-height:1.4em;margin:0}
+/* top bar */
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 0 10px;background:linear-gradient(var(--bg) 70%,transparent)}
+.top h1{font-size:24px;flex:1}
+.icon{border:0;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14.5px;cursor:pointer;color:var(--ink)}
+.off{font-size:12.5px;background:#F2D3C2;border-radius:999px;padding:2px 10px}
+/* trips */
+.trip{display:flex;gap:14px;align-items:center;padding:16px;margin-top:12px;text-decoration:none}
+.trip i{flex:none;width:12px;align-self:stretch;border-radius:8px}
+.trip h2{font-size:22px}
+.trip p{margin:0;color:var(--ink2);font-size:14.5px}
+.trip b{font-family:var(--round);font-weight:400;font-size:15px;color:var(--acc)}
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 10px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-family:var(--round);font-size:15px;color:var(--ink2);cursor:pointer;text-decoration:none}
+.tab[aria-current=true]{background:var(--hi);border-color:var(--hi);color:var(--ink)}
+.dayt{display:flex;flex-direction:column;align-items:center;line-height:1.25;border-radius:16px;padding:6px 10px;min-width:62px}
+.dayt small{font-size:12px}
+.tabs .dayt{background:color-mix(in srgb,var(--c) var(--p),#FFFEFA);border-color:color-mix(in srgb,var(--c) calc(var(--p) + 10%),#E4DFCC);color:var(--ink)}
+.tabs .dayt small{color:color-mix(in srgb,var(--ink) 75%,transparent)}
+.tabs .dayt[aria-current=true]{background:color-mix(in srgb,var(--c) var(--p),#FFFEFA);border:2px solid var(--ink);box-shadow:0 3px 8px rgba(60,40,30,.18);font-weight:500}
+.dhead.gr{border-left:8px solid color-mix(in srgb,var(--c) var(--p),#FFFEFA)}
+.dhead{padding:14px 16px;margin-bottom:6px}
+.dhead small{color:var(--ink2);font-size:13px}
+.dhead h2{font-size:21px}
+.tl{list-style:none;margin:0;padding:0;position:relative}
+.tl::before{content:"";position:absolute;left:58px;top:14px;bottom:14px;border-left:2px dotted var(--hi)}
+.ev{display:grid;grid-template-columns:46px 22px minmax(0,1fr);gap:0 6px;padding:6px 0}
+.ev .t{font-family:var(--round);font-size:13.5px;color:var(--ink2);text-align:right;padding-top:12px}
+.ev .p{width:12px;height:12px;border-radius:50%;border:2px solid var(--hi);background:var(--card);margin:16px auto 0;position:relative;z-index:1}
+.ev.must .p{background:var(--acc);border-color:var(--acc)}
+.ev .c{padding:10px 14px 12px;border-radius:18px}
+.ev h3{font-family:var(--sans);font-weight:500;font-size:15.5px;line-height:1.45}
+.ev p{margin:2px 0 0;font-size:13.5px;color:var(--ink2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+.tag{font-size:12px;border-radius:999px;padding:0 10px;line-height:1.8;background:#EEE9DC}
+.mustb{font-size:12px;color:#fff;background:var(--acc);border-radius:999px;padding:0 10px;line-height:1.8}
+.map{font-size:12.5px;color:var(--acc);text-decoration:none}
+.sec{font-family:var(--round);font-size:18px;margin:18px 0 4px}
+.item{padding:13px 15px;margin-top:10px}
+.item h3{font-size:17px}
+.item p{margin:2px 0 0;font-size:14px;color:var(--ink2)}
+.item .k{font-size:12.5px;color:var(--acc);font-family:var(--round)}
+.list{padding:14px 16px;margin-top:12px}
+.list h2{font-size:19px;display:flex;justify-content:space-between;gap:8px}
+.list h2 span{font-size:13px;background:var(--soft);border-radius:999px;padding:2px 10px}
+.list h4{margin:10px 0 0;font-size:14px;color:var(--acc);font-weight:500}
+.ck{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:15px;cursor:pointer}
+.ck input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+.ck small{display:block;font-size:12.5px;color:var(--ink2)}
+.ck input:checked~span{color:var(--ink2);text-decoration:line-through}
+/* budget */
+.sum{padding:16px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:center}
+.sum span{display:block;font-size:12.5px;color:var(--ink2)}
+.sum b{font-family:var(--round);font-weight:400;font-size:22px}
+.form{padding:16px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+.form input,.form select{font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink);width:100%}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tkh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.need{font-size:12px;border-radius:999px;padding:0 10px;line-height:1.9;background:#EEE9DC;color:var(--ink2)}
+.need.pre{background:var(--acc);color:#fff}
+.tk dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:8px 0 0;font-size:13.5px}
+.tk dt{color:var(--ink2)} .tk dd{margin:0}
+.est .tri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px}.est .tri p{grid-column:1/-1}.ea{font-family:var(--round);white-space:nowrap}
+.cashc{border:2px solid var(--acc)}
+/* home: boarding passes */
+.hd{display:flex;align-items:flex-end;gap:10px;padding:18px 0 6px}
+.hd div{flex:1}.hd small{display:block;font-size:13px;color:var(--ink2);letter-spacing:.04em}
+.hd h1{font-size:32px}
+.lbl{font-family:var(--round);font-size:13px;letter-spacing:.12em;color:var(--ink2);margin:18px 2px 8px}
+.passes{display:flex;flex-direction:column;gap:12px;filter:drop-shadow(0 4px 10px rgba(120,80,50,.10))}
+.pass{--s:88px;display:grid;grid-template-columns:minmax(0,1fr) var(--s);text-decoration:none;color:var(--ink);border-radius:20px;
+ background:linear-gradient(120deg,#FFFEFA 0%,#FFFEFA 55%,color-mix(in srgb,var(--c) 30%,#FFFEFA) 100%);
+ -webkit-mask:radial-gradient(circle 9px at calc(100% - var(--s)) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - var(--s)) 100%,#0000 98%,#000) bottom/100% 51% no-repeat;
+ mask:radial-gradient(circle 9px at calc(100% - var(--s)) 0,#0000 98%,#000) top/100% 51% no-repeat,radial-gradient(circle 9px at calc(100% - var(--s)) 100%,#0000 98%,#000) bottom/100% 51% no-repeat}
+.pass:active{transform:scale(.985)}
+.pm{padding:14px 12px 14px 18px;border-left:7px solid var(--c);border-radius:20px 0 0 20px;display:flex;flex-direction:column;gap:2px}
+.pm .top2{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2)}
+.pm .top2 .fl{font-size:18px;line-height:1}
+.pm b{font-family:var(--round);font-weight:400;font-size:24px;line-height:1.25}
+.pm .nm{font-size:13.5px;color:var(--ink2)}
+.ps{border-left:2px dashed color-mix(in srgb,var(--c) 60%,#D9D2BF);margin:12px 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 6px}
+.ps b{font-family:var(--round);font-weight:400;font-size:26px;line-height:1.1;color:var(--acc)}
+.ps small{font-size:11.5px;color:var(--ink2);line-height:1.3}
+.ps .code{font-family:var(--round);font-size:15px;letter-spacing:.06em;color:var(--ink)}
+.pass.big{--s:104px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 22%,#FFFEFA) 0%,color-mix(in srgb,var(--c) 55%,#FFFEFA) 100%)}
+.pass.big .pm{padding:18px 12px 18px 20px;gap:6px}
+.route{display:flex;align-items:center;gap:8px;margin:2px 0}
+.route span{display:flex;flex-direction:column;line-height:1.1}
+.route strong{font-family:var(--round);font-weight:400;font-size:30px;letter-spacing:.04em}
+.route small{font-size:12px;color:var(--ink2)}
+.route i{flex:1;font-style:normal;text-align:center;color:var(--ink2);border-bottom:1.5px dashed color-mix(in srgb,var(--c) 70%,#B9B09A);line-height:0;height:0;margin:0 2px;position:relative;top:-6px}
+.route i::after{content:"✈";position:relative;top:0;background:transparent;font-size:16px}
+.pass.big .ps b{font-size:38px}
+.foot{margin-top:22px}
+.av{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid #FFFEFA;box-shadow:0 2px 8px rgba(120,80,50,.18);background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font-family:var(--round);font-size:20px;color:var(--ink);text-decoration:none}
+/* settings */
+.st{padding:18px 16px;margin-top:12px}
+.st h2{font-size:18px;margin-bottom:8px}
+.me{display:flex;flex-direction:column;align-items:center;gap:12px;padding:22px 16px}
+.me .av{width:116px;height:116px;font-size:46px;border-width:3px}
+.me .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.me .btns label{cursor:pointer}
+.me input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.rowi{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.rowi:first-of-type{border-top:0}
+.rowi small{color:var(--ink2);font-size:13px}
+.rowi input{font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;background:#fff;color:var(--ink);width:100%}
+.btn.warn{background:#F2D3C2;color:#7A2414}
+/* reminders */
+.rm{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:2px 10px;align-items:start;padding:12px 14px;margin-top:10px}
+.rm .tm{font-family:var(--round);font-size:20px;line-height:1.2;font-variant-numeric:tabular-nums}
+.rm .tm small{display:block;font-size:11px;color:var(--ink2);font-family:var(--sans)}
+.rm h3{font-family:var(--sans);font-weight:500;font-size:15.5px;line-height:1.4}
+.rm p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.rm .ed{border:0;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+.kd{display:inline-block;font-size:11.5px;border-radius:999px;padding:0 8px;line-height:1.8;margin-right:4px;background:#EEE9DC;color:var(--ink)}
+.kd.flight{background:#DCE6F0}.kd.train,.kd.bus,.kd.ferry{background:#D5EDE3}.kd.confs{background:#F6D7DF}.kd.confe{background:#E6DDF3}
+.kd.tbd{background:#FBE3B6}
+.rmbar{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
+.rmbar a{display:flex;gap:8px;align-items:center;text-decoration:none;font-size:13.5px;background:#FFF6E0;border:1.5px solid #F1DDA9;border-radius:14px;padding:6px 12px}
+.rmbar b{font-family:var(--round);font-weight:400;font-variant-numeric:tabular-nums}
+.nextr{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-top:12px;text-decoration:none;border:2px solid #F1DDA9;background:#FFF9EA}
+.nextr .bell{font-size:26px}
+.nextr div{flex:1}.nextr small{color:var(--ink2);font-size:12.5px;display:block}.nextr b{font-weight:500}
+.nextr .left{font-family:var(--round);color:var(--acc);font-size:15px;white-space:nowrap}
+.toast{position:fixed;left:16px;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:20;background:var(--ink);color:#FFFEFA;border-radius:18px;padding:14px 16px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;max-width:608px;margin:0 auto}
+.toast button{border:0;background:#FFFEFA;color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.edf{padding:16px;margin-top:10px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--hi)}
+.edf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+.edf input,.edf select{font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink);width:100%}
+.edf .bt{display:flex;flex-wrap:wrap;gap:8px}
+/* create + sync */
+.fab{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));z-index:15;width:62px;height:62px;border-radius:50%;background:var(--acc);color:#fff;
+ display:grid;place-items:center;text-decoration:none;box-shadow:0 8px 20px rgba(180,70,43,.35);border:3px solid #FFFEFA}
+.fab svg{width:28px;height:28px}
+.fab:active{transform:scale(.94)}
+.pad-fab{height:80px}
+.tf{padding:16px;margin-top:6px;display:flex;flex-direction:column;gap:12px}
+.tf label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+.tf input,.tf select,.tf textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink);width:100%}
+.tf textarea{min-height:90px;resize:vertical}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw label{flex-direction:row;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:1px;height:1px}
+.sw span{width:38px;height:38px;border-radius:50%;border:3px solid #FFFEFA;box-shadow:0 0 0 1.5px var(--line);display:block}
+.sw input:checked+span{box-shadow:0 0 0 3px var(--ink)}
+.sw input:focus-visible+span{outline:2px solid var(--acc);outline-offset:3px}
+.syncb{display:inline-block;font-size:11.5px;border-radius:999px;padding:0 8px;line-height:1.8;background:#FBE3B6;color:var(--ink)}
+.syncb.ok{background:#D5EDE3}
+.evx{border:0;background:none;color:var(--acc);font-size:12.5px;cursor:pointer;padding:0;margin-left:auto}
+.addev{padding:14px 16px;margin-top:10px;display:flex;flex-direction:column;gap:10px;border:2px dashed var(--hi)}
+.addev label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink2)}
+.addev input,.addev select{font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink);width:100%}
+.ask{padding:14px 16px;margin-top:12px}
+.ask h3{font-size:18px}.ask textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink);width:100%;min-height:80px;margin:8px 0}
+/* iOS date/time inputs: keep them inside their grid cell and the same height as other fields */
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;width:100%;min-height:46px;text-align:left;line-height:1.4}
+input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+.tf select,.form select,.edf select,.addev select{min-height:46px}
+/* visa */
+.vz{padding:14px 16px;margin-top:12px}
+.vz h3{font-size:18px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.vz h3 a{font-family:var(--sans);font-size:13px;color:var(--acc);text-decoration:none}
+.vi{padding:10px 0 4px;border-top:1px solid var(--line);margin-top:8px}
+.vi:first-of-type{border-top:0;margin-top:4px}
+.vi b{font-weight:500;font-size:15.5px}
+.vi dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;margin:6px 0 0;font-size:13.5px}
+.vi dt{color:var(--ink2)}.vi dd{margin:0}
+.vk{display:inline-block;font-size:11.5px;border-radius:999px;padding:0 8px;line-height:1.8;margin-left:6px;vertical-align:2px}
+.vk.free{background:#D5EDE3}.vk.eta{background:#DCE6F0}.vk.voa{background:#FBE3B6}.vk.evisa{background:#F6D7DF}.vk.home{background:#EEE9DC}
+.vwarn{background:#FBE3B6;border-radius:14px;padding:8px 12px;font-size:13.5px;margin-top:8px}
+.vsrch{font-size:16px;border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;background:#fff;width:100%;margin:6px 0 8px}
+.vlist .card{padding:12px 14px;margin-top:8px}
+.vlist summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
+.vlist summary::-webkit-details-marker{display:none}
+.vlist summary span{flex:1}
+.vlist summary small{color:var(--ink2);font-size:12.5px;white-space:nowrap}
+/* trip home */
+.hero2{overflow:hidden;margin-top:2px}
+.hero2 img{display:block;width:100%;height:170px;object-fit:cover}
+.hb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.hb h2{font-size:26px}.hb p{margin:0;color:var(--ink2);font-size:14px}
+.cnt{display:flex;align-items:baseline;gap:8px}
+.cnt b{font-family:var(--round);font-weight:400;font-size:44px;line-height:1;color:var(--acc)}
+.cnt span{font-family:var(--round);font-size:16px}
+.clocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.clk{background:var(--soft);border-radius:16px;padding:8px 12px;display:flex;flex-direction:column}
+.clk small{font-size:12.5px;color:var(--ink2)}
+.clk b{font-family:var(--round);font-weight:400;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.clk span{font-size:11.5px;color:var(--ink2);line-height:1.35}
+.loc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.loc a{display:flex;flex-direction:column;text-decoration:none;border-radius:14px;padding:8px 12px;background:linear-gradient(135deg,#DCEBF3,#E8F1DC);font-size:12.5px;color:var(--ink2)}
+.loc a b{font-family:var(--round);font-weight:400;font-size:16px;color:var(--ink)}
+.loc a:last-child:nth-child(odd){grid-column:1/-1;background:linear-gradient(135deg,#E3EFCF,#F8E2A0)}
+.mini2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.mini2 .card{padding:12px 14px}
+.mini2 h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.mini2 h3 i{font-style:normal;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;font-size:13px;flex:none}
+.mini2 p{margin:2px 0 0;font-size:13px;color:var(--ink2)}
+.jump2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.jump2 a{display:flex;flex-direction:column;padding:12px 14px;text-decoration:none}
+.jump2 a:last-child:nth-child(odd){grid-column:1/-1}
+.jump2 b{font-family:var(--round);font-weight:400;font-size:18px}
+.jump2 span{font-size:12.5px;color:var(--ink2)}
+.notes{padding:14px 16px;margin-top:12px}
+.notes h3{font-size:18px}.notes ul{margin:6px 0 0;padding-left:20px;font-size:14px}.notes li{margin:3px 0}
+.tr{padding:12px 16px;margin-top:10px}
+.tr summary{font-family:var(--round);font-size:17px;cursor:pointer}
+.tri{padding:8px 0 2px;border-top:1px solid var(--line);margin-top:8px}
+.tri b{font-weight:500;font-size:15px}
+.tri p{margin:2px 0 0;font-size:13.5px;color:var(--ink2)}
+.chips .map+.map{margin-left:4px}
+.exp{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:10px 0;border-top:1px solid var(--line)}
+.exp small{color:var(--ink2);font-size:12.5px}
+.exp .a{text-align:right;white-space:nowrap}
+.exp button{grid-column:1/-1;justify-self:start;border:0;background:none;color:var(--acc);font-size:13px;padding:0;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap" id="app">
+  <div class="lock">
+    <img src="icon-192.png" alt="">
+    <h1>旅行手帳</h1>
+    <form class="card" id="lockform">
+      <label for="acct" class="muted">帳號</label>
+      <input id="acct" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+      <label for="pw" class="muted">密碼</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+      <button class="btn bio" type="button" id="biobtn" hidden>🔐 用 Face ID／指紋解鎖</button>
+      <label class="chk" id="remwrap"><input type="checkbox" id="remember" checked> 記住這支手機，下次不用再輸入</label>
+      <button class="btn" type="submit" id="unlock">解鎖</button>
+      <p class="err" id="err" aria-live="polite"></p>
+    </form>
+    <p class="muted" style="text-align:center">行程資料是加密的，沒有帳號密碼看不到內容。</p>
+  </div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
+let DATA=null,ENC=null,KEY=null,SERVER=[];
+
+async function loadEnc(){if(ENC)return ENC;const r=await fetch('data.enc',{cache:'no-cache'}).catch(()=>caches.match('data.enc'));if(!r||!r.ok)throw new Error('load');ENC=await r.json();return ENC}
+async function keyFromPw(pw,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+async function decryptWith(key){const e=await loadEnc();const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
+
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const bioCan=()=>!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
+function bioGet(){try{return JSON.parse(ls.get('tn-bio')||'null')}catch(e){return null}}
+async function prfKey(out,salt){const b=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:new TextEncoder().encode('tn-bio-v1')},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function prfEval(id,salt){const a=await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+  const r=a.getClientExtensionResults().prf;if(!r||!r.results||!r.results.first)throw new Error('noprf');return r.results.first}
+async function bioEnable(raw,acct){if(!bioCan())throw new Error('nosupport');const salt=rnd(32);
+  const c=await navigator.credentials.create({publicKey:{rp:{name:'旅行手帳'},user:{id:rnd(16),name:acct||'旅行手帳',displayName:'旅行手帳'},challenge:rnd(32),
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,
+    authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'preferred'},extensions:{prf:{eval:{first:salt}}}}});
+  const id=new Uint8Array(c.rawId);const r=c.getClientExtensionResults().prf;
+  if(r&&r.enabled===false)throw new Error('noprf');
+  const out=r&&r.results&&r.results.first?r.results.first:await prfEval(id,salt);
+  const k=await prfKey(out,salt),iv=rnd(12),w=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,raw);
+  ls.set('tn-bio',JSON.stringify({id:b64e(id),salt:b64e(salt),iv:b64e(iv),w:b64e(w)}));ls.del('tn-key')}
+async function bioUnlock(){const b=bioGet();const salt=b64d(b.salt);const out=await prfEval(b64d(b.id),salt);
+  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(b.iv)},await prfKey(out,salt),b64d(b.w));
+  return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
+async function rawKey(){const k=ls.get('tn-key');if(k)return b64d(k);return new Uint8Array(await crypto.subtle.exportKey('raw',KEY))}
+if(bioGet()){$('#biobtn').hidden=false;$('#remwrap').hidden=true;$('#remember').checked=false;
+  $('#biobtn').onclick=async()=>{const err=$('#err'),btn=$('#biobtn');err.textContent='';btn.disabled=true;
+    try{const key=await bioUnlock();DATA=await decryptWith(key);KEY=key;start()}
+    catch(x){btn.disabled=false;err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':x&&x.name==='NotAllowedError'?'已取消。再按一次，或用密碼解鎖。':'Face ID 解鎖失敗，請用密碼解鎖。'}}}
+$('#lockform').addEventListener('submit',async ev=>{
+  ev.preventDefault();const err=$('#err'),btn=$('#unlock');err.textContent='';btn.disabled=true;btn.textContent='解鎖中…';
+  try{const e=await loadEnc();const key=await keyFromPw($('#acct').value.trim().toLowerCase()+'\n'+$('#pw').value,b64d(e.salt),e.iter);DATA=await decryptWith(key);KEY=key;
+    if($('#remember').checked)ls.set('tn-key',b64e(await crypto.subtle.exportKey('raw',key)));ls.set('tn-acct',$('#acct').value.trim().toLowerCase());start()}
+  catch(x){err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':'帳號或密碼不對，再試一次。';btn.disabled=false;btn.textContent='解鎖'}
+});
+(async()=>{const k=ls.get('tn-key');if(!k)return;
+  try{const key=await crypto.subtle.importKey('raw',b64d(k),'AES-GCM',false,['encrypt','decrypt']);DATA=await decryptWith(key);KEY=key;start()}catch(e){ls.del('tn-key')}})();
+
+const TAG={plane:'飛機',subway:'捷運',train:'電車',walk:'步行',taxi:'計程車',bus:'巴士',ferry:'渡輪'};
+const SYM={TWD:'NT$',KRW:'₩',CAD:'CA$',EUR:'€',HUF:'Ft',CZK:'Kč',JPY:'¥'};
+function dirUrl(q){return'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(q)}
+function mapUrl(t,q,di){const m=(di!=null&&t.days[di]&&t.days[di].map)||t.map;return(m==='naver'?'https://map.naver.com/p/search/':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(q)}
+function top(title,back){return'<div class="top">'+(back?'<a class="icon" href="#">‹ 全部</a>':'')+'<h1>'+esc(title)+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back?'':'<button class="icon" id="lockbtn">鎖上</button>')+'</div>'}
+
+function startOf(t){const v=ls.get('tn-start-'+t.id);return v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:t.start||''}
+function dleft(t){const st=startOf(t);return st?Math.ceil((new Date(st+'T00:00:00')-new Date())/864e5):null}
+const KIND={flight:'登機',train:'火車',bus:'巴士',ferry:'渡輪',confs:'研討會開始',confe:'研討會結束',other:'預約'};
+function remStore(t){try{return JSON.parse(ls.get('tn-rem-'+t.id)||'{}')}catch(e){return{}}}
+function rems(t){const st=remStore(t),del=st.del||[],ed=st.ed||{};
+  return (t.reminders||[]).filter(r=>del.indexOf(r.id)<0).map(r=>Object.assign({},r,ed[r.id]||{})).concat((st.add||[]).filter(r=>del.indexOf(r.id)<0).map(r=>Object.assign({},r,ed[r.id]||{})))
+   .sort((a,b)=>a.day-b.day||((a.time||'99')<(b.time||'99')?-1:(a.time||'99')>(b.time||'99')?1:0))}
+function tzOff(ts,tz){const o={};new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'}).formatToParts(new Date(ts)).forEach(x=>o[x.type]=x.value);
+  return Date.UTC(+o.year,+o.month-1,+o.day,+o.hour%24,+o.minute,+o.second)-ts}
+function remAt(t,r){const st=startOf(t);if(!st||!r.time)return null;const[y,m,d]=st.split('-').map(Number),[hh,mm]=r.time.split(':').map(Number);
+  let g=Date.UTC(y,m-1,d+r.day,hh,mm);const tz=r.tz||t.tz;try{g-=tzOff(g,tz);g=Date.UTC(y,m-1,d+r.day,hh,mm)-tzOff(g,tz)}catch(e){}return g}
+function dayName(t,day){return day<0?'出發前一天':'DAY '+(day+1)+(t.days[day]?'・'+t.days[day].label:'')}
+function leftTxt(ms){const m=Math.round(ms/6e4);if(m<60)return m+' 分鐘後';const h=Math.floor(m/60);if(h<48)return h+' 小時 '+(m%60)+' 分後';return Math.floor(h/24)+' 天後'}
+function nextRem(t){const now=Date.now();let best=null;rems(t).forEach(r=>{const at=remAt(t,r);if(at&&at>now&&(!best||at<best.at))best={r,at}});return best}
+function gcal(t,r,at){const z=n=>String(n).padStart(2,'0'),f=ms=>{const d=new Date(ms);return d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'T'+z(d.getUTCHours())+z(d.getUTCMinutes())+'00Z'};
+  return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((KIND[r.kind]?KIND[r.kind]+'｜':'')+remTitle(r))+'&dates='+f(at)+'/'+f(at+(r.kind==='flight'?30:15)*6e4)+'&ctz='+encodeURIComponent(r.tz||t.tz)+'&details='+encodeURIComponent(t.name+(r.note?'\n'+r.note:'')+'\n想提前 '+(+r.before||0)+' 分鐘通知：儲存前在「通知」改成 '+(+r.before||0)+' 分鐘')}
+function remTitle(r){return(r.tbd&&r.time?'（預計）':'')+r.title}
+const REPO='Ayla1230/trip-notebook';
+let COUNTRIES=[];
+const VK={home:'國內',free:'免簽證',eta:'免簽，要先上網申請',voa:'落地簽證',evisa:'電子簽證'};
+const SWATCH=['#F2BC3A','#E9C46A','#D6D27A','#B5D58C','#9CCB9A','#6FC2A0','#7FB7B0','#7CC6D6','#8FC0DA','#8FB3E8','#9FA8DA','#B39DDB','#C38FD1','#D9A5C4','#F4A6B5','#E58C8A','#E8875F','#F2A65A','#FFB38A','#E6B8A2','#C8B08E','#B9A38B','#A7B4C2','#C9C2B8'];
+function localTrips(){try{return JSON.parse(ls.get('tn-local')||'[]')}catch(e){return[]}}
+function mergeLocal(){const ids=SERVER.map(t=>t.id),L=localTrips(),keep=L.filter(t=>ids.indexOf(t.id)<0);if(keep.length!==L.length)ls.set('tn-local',JSON.stringify(keep));DATA.trips=SERVER.concat(keep)}
+function saveLocalTrip(t){t.updated=Date.now();const L=localTrips().filter(x=>x.id!==t.id);L.push(t);ls.set('tn-local',JSON.stringify(L));mergeLocal();queue({kind:'trip',key:t.id,trip:t});flush()}
+function outbox(){try{return JSON.parse(ls.get('tn-outbox')||'[]')}catch(e){return[]}}
+function queue(item){const o=outbox().filter(x=>x.key!==item.key);item.at=Date.now();o.push(item);ls.set('tn-outbox',JSON.stringify(o))}
+function syncState(t){if(!t.local)return'';const o=outbox().some(x=>x.key===t.id);return o?'<span class="syncb">還沒上傳</span>':'<span class="syncb ok">已上傳，等 Claude 整理</span>'}
+function b64big(u){u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
+async function encObj(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:1,salt:ENC.salt,iter:ENC.iter,iv:b64big(iv),ct:b64big(ct)})}
+async function gh(path,opt){const tok=ls.get('tn-gh');if(!tok)throw new Error('notoken');return fetch('https://api.github.com/repos/'+REPO+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}))}
+async function ghPut(path,content){const u='/contents/'+path;let sha;const g=await gh(u);if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
+  const r=await gh(u,{method:'PUT',body:JSON.stringify({message:'inbox: update',content:btoa(content),sha})});if(!r.ok)throw new Error('GitHub '+r.status)}
+let FLUSHING=false;
+async function flush(){if(FLUSHING||!KEY||!ENC||!ls.get('tn-gh')||!navigator.onLine)return;FLUSHING=true;
+  let did=0;const before=ls.get('tn-syncerr');try{for(const it of outbox()){did++;const body={kind:it.kind,at:it.at,from:'app'};if(it.trip)body.trip=it.trip;if(it.note)body.note=it.note;if(it.trip_id)body.trip_id=it.trip_id;if(it.trip_name)body.trip_name=it.trip_name;
+      await ghPut('inbox/'+it.key+'.enc',await encObj(body));ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>!(x.key===it.key&&x.at===it.at))))}
+    ls.del('tn-syncerr')}catch(e){ls.set('tn-syncerr',e&&e.message==='GitHub 401'?'權杖無效或過期':e&&e.message==='GitHub 403'?'權杖沒有寫入權限':e&&e.message==='GitHub 404'?'權杖看不到 trip-notebook':'上傳失敗，稍後再試')}
+  FLUSHING=false;if((did||before!==ls.get('tn-syncerr'))&&/^#(t\/[^/]+\/home|settings|$)|^$/.test(location.hash))route(true)}
+function fmtMD(d){return(d.getMonth()+1)+'/'+d.getDate()}
+function buildDays(start,n,old){const W='日一二三四五六',o=old||[];return Array.from({length:n},(_,i)=>{let label='DAY '+(i+1),sub='';if(start){const d=new Date(start+'T00:00:00');d.setDate(d.getDate()+i);label=fmtMD(d);sub=W[d.getDay()]}
+  const x=o[i]||{};return{label,sub,title:x.title||(i===0?'出發':i===n-1?'回台灣':'第 '+(i+1)+' 天'),memo:x.memo||'',events:x.events||[]}})}
+function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countries[0]))||(t&&COUNTRIES.find(x=>x[2]===t.cur[0]&&x[4]===t.tz))||COUNTRIES.find(x=>x[0]==='日本')||COUNTRIES[0];
+  app.innerHTML=top(t?'編輯旅程':'新增旅程',1)+'<form class="card tf" id="tf">'+
+   '<label>要去哪個城市<input id="f_city" required maxlength="20" placeholder="例：大阪" value="'+esc(t?t.city:'')+'"></label>'+
+   '<label>旅程名稱<input id="f_name" maxlength="30" placeholder="例：大阪賞楓" value="'+esc(t?t.name:'')+'"></label>'+
+   '<label>國家或地區（照簽證分類）<select id="f_ct">'+['home','free','eta','voa','evisa'].map(g=>'<optgroup label="'+esc(VK[g])+'">'+COUNTRIES.map((x,i)=>[x,i]).filter(([x])=>x[7].kinds[0]===g).map(([x,i])=>'<option value="'+i+'"'+(x===c?' selected':'')+'>'+esc(x[1]+' '+x[0])+(g==='home'?'':'・'+esc(x[7].stay.length>14?x[7].stay.slice(0,14)+'…':x[7].stay))+'</option>').join('')+'</optgroup>').join('')+'</select></label><div id="f_visa"></div>'+
+   '<label>出發日（還沒定可以空著）<input type="date" id="f_start" value="'+esc(t?t.start||'':'')+'"></label><label>幾天<input type="number" id="f_n" inputmode="numeric" min="1" max="30" required value="'+(t?t.days.length:5)+'"></label>'+
+   '<div><p class="muted" style="margin:0 0 6px">顏色</p><div class="sw">'+SWATCH.map((col,i)=>'<label><input type="radio" name="f_col" value="'+col+'"'+((t?t.color===col:i===0)?' checked':'')+' aria-label="顏色 '+(i+1)+'"><span style="background:'+col+'"></span></label>').join('')+
+     '<label title="自訂顏色"><input type="radio" name="f_col" value="custom" id="f_cusr"'+(t&&SWATCH.indexOf(t.color)<0?' checked':'')+' aria-label="自訂顏色"><span style="background:'+(t&&SWATCH.indexOf(t.color)<0?esc(t.color):'conic-gradient(#E58C8A,#F2BC3A,#9CCB9A,#8FC0DA,#B39DDB,#E58C8A)')+'"></span></label></div>'+
+     '<label style="flex-direction:row;align-items:center;gap:10px;margin-top:10px">自訂顏色<input type="color" id="f_cus" value="'+esc(t&&SWATCH.indexOf(t.color)<0?t.color:'#8FC0DA')+'" style="width:56px;height:40px;padding:2px;border-radius:10px"></label></div>'+
+   '<label>想做什麼、想去哪（給 Claude 看，同步後會幫你排成完整行程）<textarea id="f_wish" maxlength="1000" placeholder="例：想吃燒肉、去環球影城、看楓葉，一個人、預算 3 萬">'+esc(t?t.wish||'':'')+'</textarea></label>'+
+   '<button class="btn" type="submit">'+(t?'儲存':'建立旅程')+'</button>'+(t?'<button class="btn warn" type="button" id="f_del">刪除這趟旅程</button>':'')+'</form>'+
+   '<p class="muted" style="margin-top:10px">'+(ls.get('tn-gh')?'建立後會自動加密上傳，跟 Claude 說「同步」就會幫你排行程。':'還沒設定同步：旅程會先存在這支手機。到「設定 → 同步」設定好，就能上傳給 Claude。')+'</p>';
+  const sv=()=>{const C=COUNTRIES[+$('#f_ct').value];$('#f_visa').innerHTML=C?'<div class="card vz" style="margin:0;box-shadow:none">'+visaItem(C[7])+'</div>':''};$('#f_ct').onchange=sv;sv();
+  $('#f_cus').oninput=()=>{$('#f_cusr').checked=true;$('#f_cusr').nextElementSibling.style.background=$('#f_cus').value};
+  $('#tf').onsubmit=ev=>{ev.preventDefault();const C=COUNTRIES[+$('#f_ct').value],city=$('#f_city').value.trim();if(!city)return;const st=$('#f_start').value,n=Math.max(1,Math.min(30,+$('#f_n').value||1));
+    let dates='日期未定';if(st){const a=new Date(st+'T00:00:00'),b=new Date(a);b.setDate(b.getDate()+n-1);dates=a.getFullYear()+'/'+fmtMD(a)+' – '+fmtMD(b)}
+    const wish=$('#f_wish').value.trim(),gm=C[5]==='naver'?['韓國','Naver Map','https://map.naver.com/p']:[C[0].replace(/（.*）/,''),'Google Maps','https://www.google.com/maps'];
+    const x=Object.assign(t||{id:'u'+Date.now().toString(36),local:true,created:Date.now(),places:[],flights:[],stays:[],reminders:[],
+      lists:[{title:'出發前',groups:[{name:'',items:[{t:'訂機票'},{t:'訂住宿'},{t:'旅平險'},{t:'網卡 eSIM'},{t:'換錢、確認信用卡'}]}]}]},
+      {city,flag:C[1],name:$('#f_name').value.trim()||city+'之旅',dates,start:st,tz:C[4],map:C[5],code:C[6],here:city,tzNote:'',locate:[gm],color:(()=>{const v=(document.querySelector('[name=f_col]:checked')||{}).value;return v==='custom'?(/^#[0-9a-fA-F]{6}$/.test($('#f_cus').value)?$('#f_cus').value:SWATCH[0]):v||SWATCH[0]})(),
+       cur:C[2]==='TWD'?['TWD']:[C[2],'TWD'],rate:C[2]==='TWD'?{}:{[C[2]]:C[3]},placesTitle:'想去的地方',countries:[C[0]],sub:wish?wish.slice(0,24)+(wish.length>24?'…':''):n+' 天',wish});
+    x.days=buildDays(st,n,t&&t.days);if(st)ls.del('tn-start-'+x.id);saveLocalTrip(x);location.hash='#t/'+x.id+'/home/0'};
+  if($('#f_del'))$('#f_del').onclick=ev=>{const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次確認刪除';return}
+    ls.set('tn-local',JSON.stringify(localTrips().filter(x=>x.id!==t.id)));ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>x.key!==t.id)));queue({kind:'delete',key:'del-'+t.id,trip_id:t.id});mergeLocal();flush();location.hash=''};
+}
+function cty(name){return DATA.countries&&DATA.countries.list.find(c=>c.name===name)}
+function visaStale(){if(!DATA.countries)return false;return Date.now()-new Date(DATA.countries.checked+'T00:00:00')>365*864e5}
+function visaItem(c){return'<div class="vi"><b>'+esc(c.flag)+' '+esc(c.name)+'</b>'+c.kinds.map(k=>'<span class="vk '+esc(k)+'">'+esc(VK[k]||k)+'</span>').join('')+
+  '<dl><dt>可以待</dt><dd>'+esc(c.stay)+'</dd>'+(c.note?'<dt>注意</dt><dd>'+esc(c.note)+'</dd>':'')+'<dt>怎麼辦</dt><dd>'+esc(c.how)+'</dd><dt>要多久</dt><dd>'+esc(c.lead)+'</dd></dl></div>'}
+function visaCard(t){const L=(t.countries||[]).map(cty).filter(Boolean);if(!L.length)return'';const sch=L.filter(c=>/申根/.test(c.stay));
+  let items=L;if(sch.length>1){items=L.filter(c=>!/申根/.test(c.stay)).concat([Object.assign({},sch[0],{name:sch.map(c=>c.name).join('、')})])}
+  return'<div class="card vz"><h3>簽證<a href="#visa">全部國家 ›</a></h3>'+items.map(visaItem).join('')+
+   (visaStale()?'<p class="vwarn">簽證資料已經超過一年（'+esc(DATA.countries.checked)+'），跟 Claude 說「更新簽證」。</p>':'<p class="muted" style="margin-top:8px">資料：外交部領事事務局 '+esc(DATA.countries.checked)+' 版。出發前再到 <a class="map" href="'+esc(DATA.countries.url)+'" target="_blank" rel="noopener">領事局網站 ↗</a> 確認。</p>')+'</div>'}
+function visaPage(){const L=DATA.countries?DATA.countries.list:[];let q='',k='all';
+  const draw=()=>{const f=L.filter(c=>(k==='all'||c.kinds.indexOf(k)>=0)&&(!q||c.name.indexOf(q)>=0||c.region.indexOf(q)>=0));
+    $('#vl').innerHTML=f.map(c=>'<details class="card"><summary><span>'+esc(c.flag)+' '+esc(c.name)+'</span>'+'<span class="vk '+esc(c.kinds[0])+'" style="margin:0">'+esc(VK[c.kinds[0]]||'')+'</span><small>'+esc(c.stay.length>12?c.stay.slice(0,12)+'…':c.stay)+'</small></summary>'+visaItem(c)+'</details>').join('')||'<p class="muted">找不到。</p>';$('#vn').textContent=f.length+' 個'};
+  app.innerHTML=top('簽證查詢',1)+(visaStale()?'<p class="vwarn">資料已經超過一年，跟 Claude 說「更新簽證」。</p>':'')+'<p class="muted">中華民國護照可以免簽、落地簽或電子簽去的國家和地區。資料：外交部領事事務局 '+esc(DATA.countries?DATA.countries.checked:'')+' 版，實際以各國規定為準。</p>'+
+   '<input class="vsrch" id="vq" type="search" placeholder="搜尋國家或地區（例：泰國、歐洲）"><div class="tabs" id="vf">'+[['all','全部']].concat(Object.keys(VK).filter(x=>x!=='home').map(x=>[x,VK[x]])).map(x=>'<button class="tab" type="button" data-vf="'+x[0]+'" aria-current="'+(x[0]==='all')+'">'+esc(x[1])+'</button>').join('')+'</div><p class="muted" id="vn"></p><div class="vlist" id="vl"></div>';
+  $('#vq').oninput=e=>{q=e.target.value.trim();draw()};
+  app.querySelectorAll('[data-vf]').forEach(b=>b.onclick=()=>{k=b.dataset.vf;app.querySelectorAll('[data-vf]').forEach(x=>x.setAttribute('aria-current',x===b));draw()});draw()}
+function stub(t){const d=dleft(t);if(d==null)return'<span class="code">'+(t.code||'').split('・').map(esc).join('<br>')+'</span><small>日期未定</small>';if(d>0)return'<b>'+d+'</b><small>天後出發</small>';return d>-t.days.length?'<b>✈</b><small>旅行中</small>':'<small>已結束</small>'}
+function home(){
+  const now=new Date(),W='日一二三四五六';
+  const up=DATA.trips.filter(t=>dleft(t)!=null&&dleft(t)>-t.days.length).sort((a,b)=>a.start<b.start?-1:1),nx=up[0];
+  const rest=DATA.trips.filter(t=>t!==nx).sort((a,b)=>(a.start||'9')<(b.start||'9')?-1:(a.start||'9')>(b.start||'9')?1:0);
+  const href=t=>'#t/'+esc(t.id)+'/home/0';
+  let h='<div class="hd"><div><small>'+(now.getMonth()+1)+' 月 '+now.getDate()+' 日・星期'+W[now.getDay()]+(navigator.onLine?'':'・離線')+'</small><h1>'+(ls.get('tn-name')?'嗨，'+esc(ls.get('tn-name')):'旅行手帳')+'</h1></div>'+avatar()+'</div>';
+  const soon=[];DATA.trips.forEach(t=>{const n=nextRem(t);if(n&&n.at-Date.now()<864e5)soon.push([t,n])});
+  if(soon.length)h+='<p class="lbl">快到了</p>'+soon.map(([t,n])=>'<a class="card nextr" href="#t/'+esc(t.id)+'/alerts/0"><span class="bell">⏰</span><div><small>'+esc(t.name)+'・'+esc(KIND[n.r.kind]||'')+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b></div><span class="left">'+leftTxt(n.at-Date.now())+'</span></a>').join('');
+  if(visaStale())h+='<a class="card nextr" href="#visa"><span class="bell">🛂</span><div><small>簽證資料</small><b>已經超過一年，跟 Claude 說「更新簽證」</b></div></a>';
+  if(nx)h+='<p class="lbl">下一趟</p><div class="passes"><a class="pass big" href="'+href(nx)+'" style="--c:'+esc(nx.color)+'"><div class="pm"><div class="top2"><span class="fl">'+esc(nx.flag||'')+'</span>'+esc(nx.name)+'</div>'+
+    '<div class="route"><span><strong>TPE</strong><small>台北</small></span><i></i><span><strong>'+esc(nx.code||'')+'</strong><small>'+esc(nx.city)+'</small></span></div><div class="nm">'+esc(nx.dates)+'</div></div><div class="ps">'+stub(nx)+'</div></a></div>';
+  h+='<p class="lbl">'+(nx?'其他旅程':'全部旅程')+'</p><div class="passes">'+rest.map(t=>'<a class="pass" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><div class="pm"><div class="top2"><span class="fl">'+esc(t.flag||'')+'</span>'+esc(t.code||'')+(t.local?' '+syncState(t):'')+'</div><b>'+esc(t.city||t.name)+'</b><div class="nm">'+esc(t.name)+'・'+esc(t.dates)+'</div></div><div class="ps">'+stub(t)+'</div></a>').join('')+'</div>'+
+    '<p class="muted foot">沒有網路也能看行程；地圖連結需要網路。清單和記帳只存在這支手機裡。按右下角 ＋ 可以新增旅程。</p><div class="pad-fab"></div>'+
+    '<a class="fab" href="#new" aria-label="新增旅程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>';
+  app.innerHTML=h;
+}
+function avStyle(){const a=ls.get('tn-avatar');return a&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(a)?' style="background-image:url('+a+')"':''}
+function avatar(big){const n=(ls.get('tn-name')||ls.get('tn-acct')||'旅').trim();return(big?'<div class="av" id="avbig"':'<a class="av" href="#settings" aria-label="設定"')+avStyle()+'>'+(ls.get('tn-avatar')?'':esc([...n][0]||'旅').toUpperCase())+(big?'</div>':'</a>')}
+function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=320,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(im.naturalWidth,im.naturalHeight);
+  c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
+function settings(){
+  let used=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^tn-(ck|exp|rate)-/.test(k))used++}}catch(e){}
+  app.innerHTML=top('設定',1)+
+   '<div class="card me">'+avatar(1)+'<div class="btns"><label class="btn" for="fpick">從照片選擇</label><label class="btn ghost" for="fcam">拍照</label>'+(ls.get('tn-avatar')?'<button class="btn ghost" id="avdel" type="button">移除</button>':'')+'</div>'+
+   '<input type="file" id="fpick" accept="image/*"><input type="file" id="fcam" accept="image/*" capture="user"><p class="err" id="averr" aria-live="polite"></p><p class="muted" style="text-align:center">大頭貼只存在這支手機裡，不會上傳。</p></div>'+
+   '<form class="card st" id="nf"><h2>個人資料</h2><div class="rowi"><span>帳號</span><small>'+esc(ls.get('tn-acct')||'—')+'</small></div><div class="rowi"><label style="flex:1">暱稱（首頁會說「嗨，暱稱」）<input id="nick" maxlength="20" value="'+esc(ls.get('tn-name')||'')+'"></label></div><button class="btn ghost" type="submit">儲存暱稱</button></form>'+
+   '<div class="card st"><h2>每日日程的日期顏色</h2><div class="btns" style="display:flex;gap:8px"><button type="button" class="btn'+(ls.get('tn-grad')==='up'?' ghost':'')+'" data-grad="down">深到淺</button><button type="button" class="btn'+(ls.get('tn-grad')==='up'?'':' ghost')+'" data-grad="up">淺到深</button></div><p class="muted" style="margin-top:8px">用每趟旅程自己的顏色，從第一天漸層到最後一天。</p></div>'+
+   '<div class="card st"><h2>安全</h2>'+(bioGet()?'<div class="rowi"><span>Face ID／指紋</span><small>已開啟，打開 App 要先驗證</small></div><button class="btn ghost" id="biooff" type="button">關閉 Face ID，改回輸入密碼</button>':
+     '<div class="rowi"><span>記住這支手機</span><small>'+(ls.get('tn-key')?'已記住，打開不用輸入':'沒有記住，每次都要輸入')+'</small></div>'+(bioCan()?'<button class="btn" id="bioon" type="button">開啟 Face ID／指紋解鎖</button><p class="muted" style="margin:6px 0 0">開啟後，鑰匙會被 Face ID 鎖住，別人拿到手機也打不開。</p>':''))+
+   '<p class="err" id="bioerr" aria-live="polite"></p><p class="muted" style="margin:4px 0 12px">行程資料用帳號＋密碼加密（AES-256、PBKDF2 60 萬次），密碼不存在網站上。</p><button class="btn" id="lockbtn" type="button">鎖上並登出</button></div>'+
+   '<div class="card st"><h2>簽證</h2><p class="muted" style="margin-bottom:10px">'+(DATA.countries?DATA.countries.list.length-1+' 個國家和地區，外交部領事事務局 '+esc(DATA.countries.checked)+' 版'+(visaStale()?'，已經超過一年，跟 Claude 說「更新簽證」':''):'')+'</p><a class="btn ghost" href="#visa" style="display:inline-block;text-decoration:none">查簽證</a></div>'+
+   '<div class="card st"><h2>同步給 Claude</h2><p class="muted" style="margin-bottom:10px">在 App 裡新增的旅程和「請 Claude 幫忙改」會加密後上傳到你的 trip-notebook，跟 Claude 說「同步」就會整理進行程；Claude 改好後，App 重新打開就會更新。</p>'+
+     (ls.get('tn-gh')?'<div class="rowi"><span>GitHub 權杖</span><small>已設定</small></div>':'<p style="font-size:14px;margin:0 0 8px">第一次要設定 GitHub 權杖：<br>1. 打開 <a class="map" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 建立權杖 ↗</a><br>2. Repository access 選 Only select repositories → trip-notebook<br>3. Permissions → Contents 選 Read and write<br>4. 按 Generate，複製權杖貼在下面</p>')+
+     '<form id="ghf" style="display:flex;flex-direction:column;gap:8px"><input id="ghtok" type="password" autocomplete="off" placeholder="'+(ls.get('tn-gh')?'要換權杖再貼新的':'github_pat_…')+'" style="font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;width:100%"><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" type="submit">儲存並測試</button>'+(ls.get('tn-gh')?'<button class="btn ghost" type="button" id="ghnow">現在上傳</button><button class="btn warn" type="button" id="ghdel">移除權杖</button>':'')+'</div></form>'+
+     '<p class="muted" id="ghm" style="margin-top:8px">待上傳 '+outbox().length+' 筆'+(ls.get('tn-syncerr')?'・'+esc(ls.get('tn-syncerr')):'')+'</p><p class="muted" style="margin-top:4px">權杖只存在這支手機，只能寫入 trip-notebook。</p></div>'+
+   '<div class="card st"><h2>這支手機的資料</h2><p class="muted" style="margin-bottom:12px">清單打勾、記帳和匯率共 '+used+' 筆，只存在這支手機。</p><button class="btn warn" id="wipe" type="button">清除清單和記帳</button></div>'+
+   '<p class="muted foot" style="text-align:center">旅行手帳・'+DATA.trips.length+' 趟旅程</p>';
+  const pick=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;$('#averr').textContent='';
+    try{const d=await shrink(f);ls.set('tn-avatar',d);if(ls.get('tn-avatar')!==d)throw 0;settings()}catch(e){$('#averr').textContent='這張照片讀不到，換一張試試。'}};
+  app.querySelectorAll('[data-grad]').forEach(b=>b.onclick=()=>{b.dataset.grad==='up'?ls.set('tn-grad','up'):ls.del('tn-grad');settings()});
+  $('#fpick').onchange=pick;$('#fcam').onchange=pick;
+  if($('#avdel'))$('#avdel').onclick=()=>{ls.del('tn-avatar');settings()};
+  $('#nf').onsubmit=ev=>{ev.preventDefault();const v=$('#nick').value.trim();v?ls.set('tn-name',v):ls.del('tn-name');settings()};
+  $('#lockbtn').onclick=()=>{ls.del('tn-key');location.hash='';location.reload()};
+  if($('#bioon'))$('#bioon').onclick=async ev=>{const b=ev.target;b.disabled=true;$('#bioerr').textContent='';
+    try{await bioEnable(await rawKey(),ls.get('tn-acct'));settings()}
+    catch(x){b.disabled=false;$('#bioerr').textContent=x&&x.message==='noprf'?'這支手機或瀏覽器還不支援（iPhone 需要 iOS 18 以上）。':x&&x.name==='NotAllowedError'?'已取消。':'開啟失敗：'+(x&&x.message||x)}};
+  if($('#biooff'))$('#biooff').onclick=()=>{ls.del('tn-bio');settings()};
+  $('#ghf').onsubmit=async ev=>{ev.preventDefault();const v=$('#ghtok').value.trim();if(v)ls.set('tn-gh',v);if(!ls.get('tn-gh'))return;$('#ghm').textContent='測試中…';
+    try{const r=await gh('');if(!r.ok)throw new Error(r.status);const j=await r.json();if(!(j.permissions&&j.permissions.push))throw new Error('ro');$('#ghm').textContent='連線成功，可以上傳。';await flush();settings()}
+    catch(e){$('#ghm').textContent=e.message==='ro'?'權杖只有讀取權限，Contents 要選 Read and write。':e.message==='notoken'?'先貼上權杖。':'連不上：權杖可能錯了，或沒選 trip-notebook（'+esc(e.message)+'）'}};
+  if($('#ghnow'))$('#ghnow').onclick=async()=>{$('#ghm').textContent='上傳中…';await flush();settings()};
+  if($('#ghdel'))$('#ghdel').onclick=()=>{ls.del('tn-gh');settings()};
+  $('#wipe').onclick=ev=>{const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次確認清除（無法復原）';return}
+    const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^tn-(ck|exp|rate)-/.test(k))ks.push(k)}ks.forEach(k=>ls.del(k));settings()};
+}
+function clockText(tz){try{return new Intl.DateTimeFormat('zh-TW',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return'--:--'}}
+function clockDay(tz){try{return new Intl.DateTimeFormat('zh-TW',{timeZone:tz,month:'numeric',day:'numeric',weekday:'short'}).format(new Date())}catch(e){return''}}
+function tick(){app.querySelectorAll('[data-tz]').forEach(e=>{e.textContent=clockText(e.dataset.tz)});app.querySelectorAll('[data-tzd]').forEach(e=>{e.textContent=clockDay(e.dataset.tzd)})}
+function tripHome(t){
+  const d=dleft(t),fmt=n=>Math.round(n/1000).toLocaleString('en-US')+',000';
+  let h='<div class="card hero2">'+(DATA.hero?'<img src="'+esc(DATA.hero)+'" alt="">':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
+    (d!=null?'<div class="cnt">'+(d>0?'<b>'+d+'</b><span>天後出發</span>':d>-t.days.length?'<b>DAY '+(1-d)+'</b><span>旅行中</span>':'<span>已結束</span>')+'</div>':'')+
+    '<div class="clocks"><div class="clk"><small>台北</small><b data-tz="Asia/Taipei"></b><span data-tzd="Asia/Taipei"></span><span>出發地・UTC+8</span></div><div class="clk"><small>'+esc(t.here||t.city)+'</small><b data-tz="'+esc(t.tz)+'"></b><span data-tzd="'+esc(t.tz)+'"></span><span>'+esc(t.tzNote||'')+'</span></div></div>'+
+    '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
+  {const n=nextRem(t),c=rems(t).length;h+='<a class="card nextr" href="#t/'+t.id+'/alerts/0"><span class="bell">⏰</span><div>'+(n?'<small>下一個提醒・'+esc(KIND[n.r.kind]||'')+'・'+esc(dayName(t,n.r.day))+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b>':'<small>時間提醒</small><b>'+c+' 個提醒：車次、登機、研討會</b>')+'</div>'+(n?'<span class="left">'+leftTxt(n.at-Date.now())+'</span>':'<span class="left">›</span>')+'</a>'}
+  h+=visaCard(t);
+  if(t.mini)h+='<div class="mini2">'+t.mini.map(m=>'<div class="card"><h3><i style="background:'+esc(m[1])+'">'+esc(m[0])+'</i>'+esc(m[2])+'</h3>'+m[3].map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>').join('')+'</div>';
+  const est=t.estimate?'預估 NT$ '+fmt(t.estimate.rows.reduce((x,r)=>x+r.lo,0))+' 起':'記下每一筆花費';
+  const J=[['days','行程',t.days.length+' 天時間軸'],['places',t.placesTitle,t.places.length+' 個地方']].concat(t.foods?[['food','必吃',t.foods.length+' 樣在地美食']]:[],[['go','交通住宿','航班・住宿・車票'],['lists','清單','待辦・出發前・行李'],['alerts','提醒','車次・登機・研討會'],['money','記帳',est]]);
+  h+='<div class="jump2">'+J.map(j=>'<a class="card" href="#t/'+t.id+'/'+j[0]+'/0"><b>'+esc(j[1])+'</b><span>'+esc(j[2])+'</span></a>').join('')+'</div>';
+  if(t.notes)h+='<div class="card notes"><h3>要記得</h3><ul>'+t.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>';
+  if(t.local)h+='<div class="card ask"><h3>手機新增的旅程</h3><p class="muted" style="margin:6px 0 10px">'+syncState(t)+'　'+(t.wish?'想做的事：'+esc(t.wish):'到「行程」可以自己加每天要做的事。')+'</p><a class="btn ghost" href="#edit/'+esc(t.id)+'" style="display:inline-block;text-decoration:none">編輯旅程</a></div>';
+  h+='<form class="card ask" id="askf"><h3>請 Claude 幫忙改</h3><textarea id="askt" maxlength="1000" placeholder="例：第 3 天想加去美術館；住宿改到車站附近"></textarea><button class="btn" type="submit">送出</button><p class="muted" id="askm" style="margin-top:8px">'+(ls.get('tn-gh')?'會加密上傳，跟 Claude 說「同步」就會處理。':'還沒設定同步，會先存在手機，設定好再自動上傳。')+'</p></form>';
+  return h;
+}
+function trip(t,tab,di){
+  const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['alerts','提醒'],['lists','清單'],['money','記帳']]);
+  let h=top(t.name,1)+'<nav class="tabs">'+tabs.map(([k,n])=>'<a class="tab" href="#t/'+t.id+'/'+k+'/'+di+'" aria-current="'+(k===tab)+'">'+esc(n)+'</a>').join('')+'</nav>';
+  if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();
+    $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
+    return}else if(tab==='days'){
+    const d=t.days[di]||t.days[0];
+    const n=t.days.length,up=ls.get('tn-grad')==='up',pc=i=>{const f=n>1?i/(n-1):0;return Math.round(up?12+88*f:100-88*f)+'%'};
+    h+='<div class="tabs">'+t.days.map((x,i)=>'<a class="tab dayt" href="#t/'+t.id+'/days/'+i+'" aria-current="'+(i===di)+'" style="--c:'+esc(t.color)+';--p:'+pc(i)+'">'+esc(x.label)+'<small>'+esc(x.sub)+'</small></a>').join('')+'</div>';
+    const dr=rems(t).filter(r=>r.day===di||(di===0&&r.day<0));if(dr.length)h+='<div class="rmbar">'+dr.map(r=>'<a href="#t/'+t.id+'/alerts/0">⏰ <b>'+esc(r.time||'時間待填')+'</b>'+esc(remTitle(r))+(r.day<0?'（前一天）':'')+'</a>').join('')+'</div>';
+    h+='<div class="card dhead gr" style="--c:'+esc(t.color)+';--p:'+pc(di)+'"><small>DAY '+(di+1)+'・'+esc(d.label)+'</small><h2>'+esc(d.title)+'</h2><p class="muted">'+esc(d.memo)+'</p></div><ol class="tl">'+
+      d.events.map(e=>'<li class="ev'+(e.must?' must':'')+'"><div class="t">'+esc(e.time)+'</div><div class="p"></div><div class="card c"><h3>'+esc(e.title)+'</h3>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+
+      '<div class="chips"><span class="tag">'+esc(TAG[e.mode]||e.mode)+'</span>'+(e.must?'<span class="mustb">必去</span>':'')+(t.local?'<button class="evx" type="button" data-evx="'+d.events.indexOf(e)+'">刪除</button>':'')+(e.q?'<a class="map" href="'+mapUrl(t,e.q,di)+'" target="_blank" rel="noopener">地圖 ↗</a>'+((d.map||t.map)==='google'?'<a class="map" href="'+dirUrl(e.q)+'" target="_blank" rel="noopener">怎麼去 ↗</a>':''):'')+'</div></div></li>').join('')+'</ol>'+(t.local&&!d.events.length?'<p class="muted" style="margin:8px 4px">這天還沒有安排。</p>':'');
+    if(t.local){h+='<form class="card addev" id="aev"><b style="font-family:var(--round);font-weight:400;font-size:17px">＋ 新增這天的行程</b><div class="row2"><label>時間<input id="a_time" maxlength="10" placeholder="10:00"></label><label>交通<select id="a_mode">'+Object.keys(TAG).map(k=>'<option value="'+k+'"'+(k==='walk'?' selected':'')+'>'+TAG[k]+'</option>').join('')+'</select></label></div>'+
+      '<label>要做什麼<input id="a_title" maxlength="40" required placeholder="例：大阪城"></label><label>地點（地圖搜尋用，可空著）<input id="a_q" maxlength="80" placeholder="例：大阪城天守閣"></label><label>備註<input id="a_note" maxlength="100"></label><button class="btn" type="submit">加進去</button></form>'+
+      '<form class="card addev" id="dtf"><label>這天的主題<input id="d_title" maxlength="30" value="'+esc(d.title)+'"></label><button class="btn ghost" type="submit">儲存主題</button></form>';
+      app.innerHTML=h;tick();const L=localTrips(),me=L.find(x=>x.id===t.id),dd=me.days[di];
+      $('#aev').onsubmit=ev=>{ev.preventDefault();const ti=$('#a_title').value.trim();if(!ti)return;dd.events.push({time:$('#a_time').value.trim(),mode:$('#a_mode').value,title:ti,note:$('#a_note').value.trim(),q:$('#a_q').value.trim(),must:false});
+        dd.events.sort((a,b)=>(/^\d/.test(a.time)?a.time:'99')<(/^\d/.test(b.time)?b.time:'99')?-1:1);saveLocalTrip(me);route(true)};
+      $('#dtf').onsubmit=ev=>{ev.preventDefault();dd.title=$('#d_title').value.trim()||dd.title;saveLocalTrip(me);route(true)};
+      app.querySelectorAll('[data-evx]').forEach(b=>b.onclick=()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次';return}dd.events.splice(+b.dataset.evx,1);saveLocalTrip(me);route(true)});
+      return}
+  }else if(tab==='places'){
+    const g={};t.places.forEach(p=>(g[p.day]=g[p.day]||[]).push(p));if(!t.places.length)h+='<p class="muted" style="margin:8px 4px">還沒有地點。'+(t.local?'可以在首頁「請 Claude 幫忙改」寫下想去的地方。':'')+'</p>';
+    Object.keys(g).map(Number).sort((a,b)=>(a<0?99:a)-(b<0?99:b)).forEach(k=>{
+      h+='<p class="sec">'+(k<0?'空檔再去':'DAY '+(k+1)+'　'+esc(t.days[k].title))+'</p>'+g[k].map(p=>'<div class="card item"><span class="k">'+esc(p.kind)+'</span><h3>'+esc(p.name)+'</h3>'+(p.note?'<p>'+esc(p.note)+'</p>':'')+(p.q?'<a class="map" href="'+mapUrl(t,p.q,p.day<0?null:p.day)+'" target="_blank" rel="noopener">地圖 ↗</a>':'')+'</div>').join('')});
+  }else if(tab==='food'&&t.foods){
+    let cur='';t.foods.forEach(f=>{if(f.city!==cur){h+='<p class="sec">'+esc(f.city)+'</p>';cur=f.city}
+      h+='<div class="card item"><h3>'+esc(f.name)+'</h3><p>'+esc(f.what)+'</p><p style="color:var(--ink)">去哪吃：'+esc(f.where)+'</p>'+(f.q?'<a class="map" href="'+mapUrl(t,f.q)+'" target="_blank" rel="noopener">地圖 ↗</a>':'')+'</div>'});
+  }else if(tab==='go'){
+    h+=visaCard(t)+(t.cash?'<details class="card tr cashc" open><summary>'+esc(t.cash.title)+'</summary>'+t.cash.items.map(it=>'<div class="tri"><b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>').join('')+'</details>':'')+(t.tickets?'<p class="sec">車票怎麼買</p><p class="muted">標「先訂」的要事先上網買；「現場買」的到了再買就好</p>'+t.tickets.map(k=>'<div class="card item tk"><div class="tkh"><span class="k">'+esc(k.when)+'</span><span class="need'+(k.need==='先訂'?' pre':'')+'">'+esc(k.need)+'</span></div><h3>'+esc(k.route)+'</h3><p>'+esc(k.how)+'</p><dl><dt>去哪買</dt><dd>'+k.where.map(w=>/^https:\/\//.test(w[1])?'<a class="map" href="'+esc(w[1])+'" target="_blank" rel="noopener">'+esc(w[0])+' ↗</a>':esc(w[0])).join('　')+'</dd>'+(k.pay?'<dt>怎麼付</dt><dd>'+esc(k.pay)+'</dd>':'')+'<dt>什麼時候</dt><dd>'+esc(k.timing)+'</dd>'+(k.tip?'<dt>小提醒</dt><dd>'+esc(k.tip)+'</dd>':'')+'</dl></div>').join(''):'')+(t.transit?'<p class="sec">怎麼移動</p>'+t.transit.map((g,i)=>'<details class="card tr"'+(i===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(it=>'<div class="tri"><b>'+esc(it.t)+'</b>'+(it.n?'<p>'+esc(it.n)+'</p>':'')+'</div>').join('')+'</details>').join('')+(t.map==='naver'?'<p class="muted" style="margin-top:8px">行程裡的「地圖」會打開 Naver Map，進去後按「路線」就能查怎麼搭。</p>':'<p class="muted" style="margin-top:8px">行程裡每個地點的「怎麼去」會用 Google Maps 從你現在的位置查大眾運輸路線。</p>'):'')+'<p class="sec">航班</p>'+t.flights.map(f=>'<div class="card item"><span class="k">'+esc(f.when)+'</span><h3>'+esc(f.from)+' → '+esc(f.to)+'</h3><p>'+esc(f.note)+'</p></div>').join('')+
+       '<p class="sec">住宿</p>'+t.stays.map(s=>'<div class="card item"><span class="k">'+esc(s.when)+'</span><h3>'+esc(s.name)+'</h3><p>'+esc(s.note)+'</p></div>').join('');
+  }else if(tab==='alerts'){
+    const L=rems(t),st=startOf(t);
+    h+='<div class="card st" style="margin-top:4px"><h2>出發日</h2><label class="muted" style="display:flex;flex-direction:column;gap:4px">DAY 1 是哪一天'+(t.start?'':'（日期定了填這裡，倒數和行事曆提醒才會有日期）')+'<input type="date" id="sd" value="'+esc(st)+'" style="font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink)"></label></div>'+
+      '<div class="card st"><h2>Google 日曆通知</h2><p class="muted" style="margin-bottom:10px">網頁 App 關掉後沒辦法自己跳通知，所以把提醒加到 Google 日曆，時間到 Google 日曆會通知你。App 開著的時候也會跳提示。</p>'+
+      '<p style="margin:0 0 4px;font-size:14.5px"><b style="font-weight:500">一個一個加：</b>按每個提醒的「Google 日曆 ↗」，打開後按「儲存」。</p>'+
+      '<p style="margin:0 0 10px;font-size:14.5px"><b style="font-weight:500">一次全部加：</b>下載日曆檔，用電腦打開 calendar.google.com → 設定 → 匯入，選這個檔案。</p>'+
+      '<button class="btn ghost" id="ics" type="button"'+(st?'':' disabled style="opacity:.5"')+'>下載日曆檔（.ics）</button><p class="muted" id="icsmsg" style="margin-top:8px">'+(st?'時間待填的不會加進去。':'先填出發日。')+'</p></div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><p class="sec" style="margin:0">全部提醒</p><button class="btn ghost" id="radd" type="button" style="padding:6px 14px;font-size:14px">＋ 新增</button></div><div id="redit"></div>';
+    let cur=null;L.forEach(r=>{if(r.day!==cur){cur=r.day;h+='<p class="muted" style="margin:14px 2px 0">'+esc(dayName(t,r.day))+'</p>'}
+      const at=remAt(t,r);h+='<div class="card rm"><div class="tm">'+esc(r.time||'--:--')+'<small>'+(r.tz&&r.tz!==t.tz?'台北時間':'當地時間')+'</small></div><div><span class="kd '+esc(r.kind)+'">'+esc(KIND[r.kind]||'提醒')+'</span>'+(!r.time?'<span class="kd tbd">時間待填</span>':r.tbd?'<span class="kd tbd">預計</span>':'')+'<h3>'+esc(r.title)+'</h3><p>提前 '+(+r.before||0)+' 分鐘提醒'+(at&&at>Date.now()?'・'+leftTxt(at-Date.now()):'')+'</p>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+(at?'<a class="map" href="'+esc(gcal(t,r,at))+'" target="_blank" rel="noopener">Google 日曆 ↗</a>':'')+'</div><button class="ed" data-ed="'+esc(r.id)+'" type="button">改</button></div>'});
+    app.innerHTML=h;tick();
+    const save=st2=>{ls.set('tn-rem-'+t.id,JSON.stringify(st2))};
+    $('#sd').onchange=ev=>{const v=ev.target.value;if(!v||v===t.start)ls.del('tn-start-'+t.id);else ls.set('tn-start-'+t.id,v);route(true)};
+    const form=r=>{const isNew=!r;r=r||{id:'u'+Date.now().toString(36),day:0,time:'',kind:'train',title:'',before:30,note:''};
+      const tzs=[[t.tz,'當地時間'],['Asia/Taipei','台北時間']];
+      $('#redit').innerHTML='<form class="card edf" id="rf2"><label>哪一天<select id="r_day"><option value="-1">出發前一天</option>'+t.days.map((d,i)=>'<option value="'+i+'"'+(i===r.day?' selected':'')+'>DAY '+(i+1)+'・'+esc(d.label)+'</option>').join('')+'</select></label><label>時間<input type="time" id="r_time" value="'+esc(r.time||'')+'"></label>'+
+       '<div class="row2"><label>種類<select id="r_kind">'+Object.keys(KIND).map(k=>'<option value="'+k+'"'+(k===r.kind?' selected':'')+'>'+KIND[k]+'</option>').join('')+'</select></label><label>時區<select id="r_tz">'+tzs.map(z=>'<option value="'+esc(z[0])+'"'+((r.tz||t.tz)===z[0]?' selected':'')+'>'+z[1]+'</option>').join('')+'</select></label></div>'+
+       '<label>標題（例：Railjet RJ 61 發車、BR 65 登機）<input id="r_title" maxlength="60" required value="'+esc(r.title)+'"></label>'+
+       '<div class="row2"><label>提前多久提醒<select id="r_bef">'+[0,10,15,20,30,45,60,90,120,180].map(m=>'<option value="'+m+'"'+(m===(+r.before||0)?' selected':'')+'>'+(m?m+' 分鐘':'準時')+'</option>').join('')+'</select></label><label>備註<input id="r_note" maxlength="80" value="'+esc(r.note||'')+'"></label></div>'+
+       '<div class="bt"><button class="btn" type="submit">儲存</button><button class="btn ghost" type="button" id="r_cancel">取消</button>'+(isNew?'':'<button class="btn warn" type="button" id="r_del">刪除</button>')+'</div></form>';
+      $('#redit').scrollIntoView({block:'start'});if(r.day<0)$('#r_day').value='-1';
+      $('#r_cancel').onclick=()=>{$('#redit').innerHTML=''};
+      if($('#r_del'))$('#r_del').onclick=ev=>{const b=ev.target;if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次確認刪除';return}const s2=remStore(t);s2.del=(s2.del||[]).concat(r.id);save(s2);route(true)};
+      $('#rf2').onsubmit=ev=>{ev.preventDefault();const v={day:+$('#r_day').value,time:$('#r_time').value||null,kind:$('#r_kind').value,title:$('#r_title').value.trim(),before:+$('#r_bef').value,note:$('#r_note').value.trim(),tbd:false,tz:$('#r_tz').value===t.tz?undefined:$('#r_tz').value};
+        if(!v.title)return;const s2=remStore(t);if(isNew){s2.add=(s2.add||[]).concat([Object.assign({id:r.id},v)])}else{s2.ed=s2.ed||{};s2.ed[r.id]=v}save(s2);route(true)}};
+    $('#radd').onclick=()=>form(null);
+    app.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>form(L.find(r=>r.id===b.dataset.ed)));
+    if($('#ics')&&st)$('#ics').onclick=()=>{const z=n=>String(n).padStart(2,'0'),f=ms=>{const d=new Date(ms);return d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'T'+z(d.getUTCHours())+z(d.getUTCMinutes())+'00Z'},ic=x=>String(x).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+      let n=0,out=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//trip-notebook//zh-TW','CALSCALE:GREGORIAN','X-WR-CALNAME:'+ic(t.name)];
+      L.forEach(r=>{const at=remAt(t,r);if(!at)return;n++;out.push('BEGIN:VEVENT','UID:'+ic(t.id+'-'+r.id)+'@trip-notebook','DTSTAMP:'+f(Date.now()),'DTSTART:'+f(at),'DTEND:'+f(at+(r.kind==='flight'?30:15)*6e4),'SUMMARY:'+ic((KIND[r.kind]?KIND[r.kind]+'｜':'')+remTitle(r)),'DESCRIPTION:'+ic(t.name+(r.note?'\n'+r.note:'')),
+        'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ic(remTitle(r)),'TRIGGER:-PT'+(+r.before||0)+'M','END:VALARM','END:VEVENT')});
+      out.push('END:VCALENDAR');if(!n){$('#icsmsg').textContent='還沒有填時間的提醒。';return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\r\n')],{type:'text/calendar'}));a.download=t.id+'-提醒.ics';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+      $('#icsmsg').textContent='已下載 '+n+' 個提醒。到電腦 calendar.google.com → 設定 → 匯入，選這個檔案；iPhone 有加 Google 帳號的話，也可以直接打開檔案，選 Google 的日曆加入。';};
+    return;
+  }else if(tab==='lists'){
+    t.lists.forEach((L,li)=>{let n=0,c=0,body='';
+      L.groups.forEach(g=>{if(g.name)body+='<h4>'+esc(g.name)+'</h4>';g.items.forEach(it=>{const k='tn-ck-'+t.id+'-'+L.title+'-'+it.t;const on=ls.get(k)==='1';n++;if(on)c++;
+        body+='<label class="ck"><input type="checkbox" data-k="'+esc(k)+'"'+(on?' checked':'')+'><span>'+esc(it.t)+(it.n?'<small>'+esc(it.n)+'</small>':'')+'</span></label>'})});
+      h+='<div class="card list"><h2>'+esc(L.title)+'<span>'+c+' / '+n+'</span></h2>'+body+'</div>'});
+  }else{
+    const key='tn-exp-'+t.id,rk='tn-rate-'+t.id;let ex=[];try{ex=JSON.parse(ls.get(key)||'[]')}catch(e){}
+    let rate={...t.rate};try{Object.assign(rate,JSON.parse(ls.get(rk)||'{}'))}catch(e){}
+    const fcs=t.cur.filter(c=>c!=='TWD'),tw=e=>e.cur==='TWD'?e.amt:e.amt*(rate[e.cur]||0),fmt=n=>Math.round(n).toLocaleString('en-US');
+    const tot=ex.reduce((s,e)=>s+tw(e),0);
+    h+='<div class="card sum"><div><span>已花費（台幣）</span><b>NT$ '+fmt(tot)+'</b></div><div><span>筆數</span><b>'+ex.length+'</b></div></div>'+
+      (t.estimate?(()=>{const lo=t.estimate.rows.reduce((x,r)=>x+r.lo,0),hi=t.estimate.rows.reduce((x,r)=>x+r.hi,0),k=n=>fmt(Math.round(n/1000)*1000);return'<details class="card tr est"><summary>預估花費　NT$ '+k(lo)+'–'+k(hi)+'</summary><p class="muted" style="margin-top:6px">'+esc(t.estimate.note)+'</p>'+t.estimate.rows.map(r=>'<div class="tri"><b>'+esc(r.cat)+'・'+esc(r.what)+'</b><span class="ea">NT$ '+fmt(r.lo)+'–'+fmt(r.hi)+'</span><p>'+esc(r.n)+'</p></div>').join('')+(tot?'<p class="muted" style="margin-top:8px">目前已花 NT$ '+fmt(tot)+'，約是預估上限的 '+Math.round(tot/hi*100)+'%</p>':'')+'</details>'})():'')+'<form class="card form" id="ef"><div class="row2"><label>項目<input id="ed" required maxlength="60"></label><label>金額<input id="ea" type="number" inputmode="decimal" step="any" min="0" required></label></div>'+
+      '<div class="row2"><label>幣別<select id="ec">'+t.cur.map(c=>'<option value="'+c+'">'+c+' '+(SYM[c]||'')+'</option>').join('')+'</select></label><label>第幾天<select id="ey"><option value="-1">出發前</option>'+t.days.map((d,i)=>'<option value="'+i+'">DAY '+(i+1)+'</option>').join('')+'</select></label></div>'+
+      '<button class="btn" type="submit">新增</button></form>'+
+      '<form class="card form" id="rf">'+fcs.map(c=>'<label>1 '+c+' = 幾台幣<input data-rc="'+c+'" type="number" inputmode="decimal" step="any" min="0" value="'+(rate[c]||'')+'"></label>').join('')+'<button class="btn ghost" type="submit">儲存匯率</button></form>'+
+      '<div class="card form"><h2 style="font-size:18px">支出明細</h2>'+(ex.length?ex.map((e,i)=>'<div class="exp"><div>'+esc(e.desc)+'<br><small>'+(e.day<0?'出發前':'DAY '+(e.day+1))+'</small></div><div class="a">'+esc(SYM[e.cur]||e.cur)+fmt(e.amt)+(e.cur!=='TWD'?'<br><small>NT$ '+fmt(tw(e))+'</small>':'')+'</div><button type="button" data-del="'+i+'">刪除</button></div>').join(''):'<p class="muted">還沒有支出。</p>')+'</div>';
+    app.innerHTML=h;
+    $('#ef').onsubmit=ev=>{ev.preventDefault();const a=parseFloat($('#ea').value);if(isNaN(a))return;ex.unshift({desc:$('#ed').value.trim(),amt:a,cur:$('#ec').value,day:+$('#ey').value,ts:Date.now()});ls.set(key,JSON.stringify(ex));route()};
+    $('#rf').onsubmit=ev=>{ev.preventDefault();const o={};app.querySelectorAll('[data-rc]').forEach(i=>{const v=parseFloat(i.value);if(v>0)o[i.dataset.rc]=v});ls.set(rk,JSON.stringify(o));route()};
+    app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.sure){ex.splice(+b.dataset.del,1);ls.set(key,JSON.stringify(ex));route()}else{b.dataset.sure=1;b.textContent='再按一次確認刪除'}});
+    return;
+  }
+  app.innerHTML=h;tick();
+  app.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ls.set(x.dataset.k,x.checked?'1':'0');route(true)});
+}
+function route(keep){
+  const y=scrollY,m=location.hash.match(/^#t\/([a-z0-9-]+)\/(home|days|places|food|go|alerts|lists|money)\/(\d+)$/);const t=m&&DATA.trips.find(x=>x.id===m[1]);
+  const em=location.hash.match(/^#edit\/([a-z0-9-]+)$/),et=em&&DATA.trips.find(x=>x.id===em[1]&&x.local);
+  if(t)trip(t,m[2],Math.min(+m[3],t.days.length-1));else if(location.hash==='#settings')settings();else if(location.hash==='#new')tripForm(null);else if(location.hash==='#visa')visaPage();else if(et)tripForm(et);else home();
+  scrollTo(0,keep?y:0);
+}
+function checkRem(){if(!DATA)return;const now=Date.now();let fired={};try{fired=JSON.parse(ls.get('tn-fired')||'{}')}catch(e){}
+  DATA.trips.forEach(t=>rems(t).forEach(r=>{const at=remAt(t,r);if(!at)return;const al=at-(+r.before||0)*6e4,k=t.id+'-'+r.id+'-'+at;if(now>=al&&now<at+6e5&&!fired[k]){fired[k]=1;ls.set('tn-fired',JSON.stringify(fired));
+    const d=document.createElement('div');d.className='toast';d.setAttribute('role','alert');d.innerHTML='<span style="font-size:22px">⏰</span><div style="flex:1"><b>'+esc(r.time)+'　'+esc(remTitle(r))+'</b><br><small>'+esc(t.name)+'・'+leftTxt(Math.max(at-now,0))+'</small></div><button type="button">知道了</button>';
+    d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}}))}
+function start(){COUNTRIES=(DATA.countries?DATA.countries.list:[]).map(c=>[c.name,c.flag,c.cur,c.rate,c.tz,c.map,c.code,c]);SERVER=DATA.trips.slice();mergeLocal();setTimeout(flush,2000);addEventListener('online',()=>flush());setInterval(tick,15000);setInterval(checkRem,30000);setTimeout(checkRem,1500);addEventListener('hashchange',()=>route());addEventListener('online',()=>route(true));addEventListener('offline',()=>route(true));route()}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
