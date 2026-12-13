@@ -53,19 +53,19 @@ button,input,select{font:inherit}
 .msheet a.mhome i{display:flex;align-items:center;gap:10px;font-style:normal}
 .msheet .hico{width:19px;height:19px}
 .hico{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
-.tabrow{display:flex;gap:8px;align-items:flex-start}
-.tabrow .tabs{flex:1;min-width:0;padding-left:4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 36px),transparent)}
-.tabrow .thome{flex:none;display:grid;place-items:center;width:46px;height:38px;padding:0;margin-top:2px}
 .thome .hico{width:20px;height:20px}
-.thome[aria-current=true] .hico{fill:color-mix(in srgb,currentColor 12%,transparent)}
+.top h1 small{display:block;font-size:13px;font-weight:500;color:var(--ink2);letter-spacing:.02em;margin-top:1px}
+.mbtn.thome+.mbtn{margin-left:-2px}
+.thome[aria-current=page]{background:color-mix(in srgb,var(--c,#8FC0DA) 30%,#FFFEFA)}
+.thome[aria-current=page] .hico{fill:color-mix(in srgb,currentColor 12%,transparent)}
 .msheet a{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 18px;font-size:16px;color:var(--ink);text-decoration:none;border-top:.5px solid rgba(60,40,30,.1)}
 .msheet a:first-child{border-top:0}
 .msheet a[aria-current]{font-weight:600}
 .msheet a span{color:var(--accent,#B5472E)}
 .msheet a:active{background:rgba(60,40,30,.06)}
 @keyframes mpop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
-html[data-sw=l] #app>*:not(.top):not(.tabrow){animation:swl .22s ease-out}
-html[data-sw=r] #app>*:not(.top):not(.tabrow){animation:swr .22s ease-out}
+html[data-sw=l] #app>*:not(.top){animation:swl .22s ease-out}
+html[data-sw=r] #app>*:not(.top){animation:swr .22s ease-out}
 @keyframes swl{from{opacity:.3;transform:translateX(28px)}to{opacity:1;transform:none}}
 @keyframes swr{from{opacity:.3;transform:translateX(-28px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.msheet,html[data-sw] #app>*{animation:none!important}}
@@ -463,7 +463,7 @@ const TAG={plane:'飛機',subway:'捷運',train:'電車',walk:'步行',taxi:'計
 const SYM={TWD:'NT$',KRW:'₩',CAD:'CA$',EUR:'€',HUF:'Ft',CZK:'Kč',JPY:'¥'};
 function dirUrl(q){return'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(q)}
 function mapUrl(t,q,di){const m=(di!=null&&t.days[di]&&t.days[di].map)||t.map;return(m==='naver'?'https://map.naver.com/p/search/':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(q)}
-function top(title,back,col,menu){return'<div class="top">'+(back?'<a class="back" href="#" aria-label="回到全部旅程"'+(col?' style="--c:'+esc(col)+'"':'')+'><svg viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 2 9l7 7"/></svg>全部</a>':'')+'<h1>'+esc(title)+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back?'':'<button class="icon" id="lockbtn">鎖上</button>')+(menu?'<button class="mbtn" id="mbtn" type="button" aria-label="選單" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1h18M1 7h18M1 13h18"/></svg></button>':'')+'</div>'+(menu?'<nav class="msheet" id="msheet" hidden>'+menu.map(([h,n,c],i)=>'<a href="'+h+'"'+(c?' aria-current="page"':'')+(i===0?' class="mhome"':'')+'>'+(i===0?'<i><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg>'+esc(n)+'</i>':esc(n))+(c?'<span aria-hidden="true">✓</span>':'')+'</a>').join('')+'</nav>':'')}
+function top(title,back,col,menu,home,sub){return'<div class="top">'+(back?'<a class="back" href="#" aria-label="回到全部旅程"'+(col?' style="--c:'+esc(col)+'"':'')+'><svg viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 2 9l7 7"/></svg>全部</a>':'')+'<h1>'+esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back?'':'<button class="icon" id="lockbtn">鎖上</button>')+(home?'<a class="mbtn thome" href="'+home[0]+'" aria-label="首頁"'+(col?' style="--c:'+esc(col)+'"':'')+(home[1]?' aria-current="page"':'')+'><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg></a>':'')+(menu?'<button class="mbtn" id="mbtn" type="button" aria-label="選單" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1h18M1 7h18M1 13h18"/></svg></button>':'')+'</div>'+(menu?'<nav class="msheet" id="msheet" hidden>'+menu.map(([h,n,c],i)=>'<a href="'+h+'"'+(c?' aria-current="page"':'')+(i===0?' class="mhome"':'')+'>'+(i===0?'<i><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg>'+esc(n)+'</i>':esc(n))+(c?'<span aria-hidden="true">✓</span>':'')+'</a>').join('')+'</nav>':'')}
 
 function startOf(t){const v=ls.get('tn-start-'+t.id);return v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:t.start||''}
 function dleft(t){const st=startOf(t);return st?Math.ceil((new Date(st+'T00:00:00')-new Date())/864e5):null}
@@ -789,7 +789,7 @@ new MutationObserver(centerTabs).observe(app,{childList:true});
 function trip(t,tab,di){
   const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂']].concat(t.opera?[['opera','歌劇']]:[],[['photos','回顧'],['alerts','提醒'],['lists','清單'],['money','記帳']]));
   TABS={t:t.id,list:tabs.map(x=>x[0]),cur:tab,di};
-  let h=top(t.name,1,t.color,tabs.map(([k,n])=>['#t/'+t.id+'/'+k+'/'+di,n,k===tab]))+'<div class="tabrow">'+'<a class="tab thome" href="#t/'+t.id+'/home/'+di+'" aria-current="'+(tab==='home')+'" aria-label="首頁"><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg></a>'+'<nav class="tabs" id="mtabs">'+tabs.filter(x=>x[0]!=='home').map(([k,n])=>'<a class="tab" href="#t/'+t.id+'/'+k+'/'+di+'" aria-current="'+(k===tab)+'">'+esc(n)+'</a>').join('')+'</nav></div>';
+  let h=top(t.name,1,t.color,tabs.map(([k,n])=>['#t/'+t.id+'/'+k+'/'+di,n,k===tab]),['#t/'+t.id+'/home/'+di,tab==='home'],tab==='home'?'':(tabs.find(x=>x[0]===tab)||[,''])[1]);
   if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
     return}else if(tab==='days'){
