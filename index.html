@@ -346,7 +346,18 @@ input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .vlist summary small{color:var(--ink2);font-size:12.5px;white-space:nowrap}
 /* trip home */
 .hero2{overflow:hidden;margin-top:2px}
-.hero2 img{display:block;width:100%;height:170px;object-fit:cover}
+.hpic{position:relative}
+.hero2 img{display:block;width:100%;height:190px;object-fit:cover;background:var(--soft)}
+.hcred{position:absolute;left:10px;bottom:9px;max-width:calc(100% - 70px);font-size:10.5px;line-height:1.3;color:rgba(255,255,255,.92);text-decoration:none;text-shadow:0 1px 3px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcred[hidden]{display:none}
+.hedit{position:absolute;right:10px;bottom:10px;width:38px;height:38px;border:0;border-radius:999px;display:grid;place-items:center;cursor:pointer;color:#2A211D;background:rgba(255,255,255,.78);-webkit-backdrop-filter:blur(16px) saturate(180%);backdrop-filter:blur(16px) saturate(180%);box-shadow:0 0 0 .5px rgba(0,0,0,.1),0 2px 8px rgba(0,0,0,.18);transition:transform .15s}
+.hedit:active{transform:scale(.92)}.hedit:disabled{opacity:.5}
+.hedit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.hmenu{position:absolute;right:10px;bottom:54px;z-index:3;min-width:180px;border-radius:14px;overflow:hidden;background:rgba(255,254,250,.95);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:0 0 0 .5px rgba(60,48,43,.14),0 10px 28px rgba(60,48,43,.22);animation:mpop .16s ease-out;transform-origin:bottom right}
+.hmenu[hidden]{display:none}
+.hmenu button{display:block;width:100%;text-align:left;border:0;background:none;padding:12px 16px;font:inherit;font-size:15.5px;color:var(--ink);cursor:pointer;border-top:.5px solid rgba(60,40,30,.1)}
+.hmenu button:first-child{border-top:0}.hmenu button[hidden]{display:none}
+.hmenu button:active{background:rgba(60,40,30,.06)}
 .hb{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px}
 .hb h2{font-size:26px}.hb p{margin:0;color:var(--ink2);font-size:14px}
 .cnt{display:flex;align-items:baseline;gap:8px}
@@ -535,6 +546,18 @@ function exifDate(buf){try{const v=new DataView(buf);if(v.getUint16(0)!==0xFFD8)
 async function pShrink(file,max,q){let src;try{src=await createImageBitmap(file)}catch(e){src=await new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{URL.revokeObjectURL(u);ok(im)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};im.src=u})}
   const W=src.width||src.naturalWidth,H=src.height||src.naturalHeight,k=Math.min(1,max/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(src,0,0,c.width,c.height);
   return{blob:await new Promise(ok=>c.toBlob(ok,'image/jpeg',q)),w:c.width,h:c.height}}
+let HURL=null,HCLOSE=null;
+async function heroLoad(t){const img=$('#heroimg');if(!img)return;let r=null;try{r=await pTx('readonly',st=>pReq(st.get('hero-'+t.id)))}catch(e){}
+  if(!document.body.contains(img))return;$('#hdef').hidden=!r;const cr=$('#hcred');
+  if(r){if(HURL)URL.revokeObjectURL(HURL);HURL=await pDec(r.iv,r.ct);img.src=HURL;if(cr)cr.hidden=true}
+  const menu=$('#hmenu'),btn=$('#hedit'),close=()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false')};
+  btn.onclick=ev=>{ev.stopPropagation();if($('#hdef').hidden){$('#hfile').click();return}const o=menu.hidden;menu.hidden=!o;btn.setAttribute('aria-expanded',o)};
+  $('#hpick').onclick=()=>{close();$('#hfile').click()};
+  $('#hdef').onclick=async()=>{close();await pTx('readwrite',st=>st.delete('hero-'+t.id));if(HURL){URL.revokeObjectURL(HURL);HURL=null}img.src=t.hero||DATA.hero;if(cr)cr.hidden=false;$('#hdef').hidden=true};
+  if(HCLOSE)document.removeEventListener('click',HCLOSE);HCLOSE=ev=>{if(!menu.hidden&&!ev.target.closest('#hmenu'))close()};document.addEventListener('click',HCLOSE);
+  $('#hfile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;btn.disabled=true;
+    try{const s2=await pShrink(f,1400,.82),e=await pEnc(s2.blob);await pTx('readwrite',st=>st.put({id:'hero-'+t.id,trip:'#hero',iv:e.iv,ct:e.ct,w:s2.w,h:s2.h,added:Date.now()}));
+      if(HURL)URL.revokeObjectURL(HURL);HURL=URL.createObjectURL(s2.blob);img.src=HURL;if(cr)cr.hidden=true;$('#hdef').hidden=false}catch(e){alert('這張照片讀不到，換一張試試。')}btn.disabled=false}}
 let PURLS=[];function pFree(){PURLS.forEach(u=>URL.revokeObjectURL(u));PURLS=[]}
 async function photosTab(t){const st=startOf(t);
   const top='<div class="card st" style="margin-top:4px"><h2>回顧</h2><p class="muted">從手機相簿選這趟的照片，會照拍攝日期自動排到每一天。照片<b>只存在這支手機</b>、用你的密碼加密，不會上傳；相簿裡的原檔不會動。</p>'+
@@ -760,7 +783,8 @@ function clockDay(tz){try{return new Intl.DateTimeFormat('zh-TW',{timeZone:tz,mo
 function tick(){app.querySelectorAll('[data-tz]').forEach(e=>{e.textContent=clockText(e.dataset.tz)});app.querySelectorAll('[data-tzd]').forEach(e=>{e.textContent=clockDay(e.dataset.tzd)})}
 function tripHome(t){
   const d=dleft(t),fmt=n=>Math.round(n/1000).toLocaleString('en-US')+',000';
-  let h='<div class="card hero2">'+(DATA.hero?'<img src="'+esc(DATA.hero)+'" alt="">':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
+  const hs=t.hero||DATA.hero,hb=t.hero&&t.heroBy;
+  let h='<div class="card hero2">'+(hs?'<div class="hpic"><img id="heroimg" src="'+esc(hs)+'" alt="">'+(hb?'<a class="hcred" id="hcred" href="'+esc(hb.url)+'" target="_blank" rel="noopener noreferrer">'+esc(hb.txt)+'</a>':'')+'<button type="button" class="hedit" id="hedit" aria-label="換封面照片" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 3.4a2 2 0 0 1 2.9 2.9L7 15.8 3 17l1.2-4z"/><path d="m12 5 3 3"/></svg></button><div class="hmenu" id="hmenu" role="menu" hidden><button type="button" role="menuitem" id="hpick">從相簿選照片</button><button type="button" role="menuitem" id="hdef" hidden>改回預設風景照</button></div><input type="file" id="hfile" accept="image/*" hidden></div>':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
     (d!=null?'<div class="cnt">'+(d>0?'<b>'+d+'</b><span>天後出發</span>':d>-t.days.length?'<b>DAY '+(1-d)+'</b><span>旅行中</span>':'<span>已結束</span>')+'</div>':'')+
     '<div class="clocks"><div class="clk"><small>台北</small><b data-tz="Asia/Taipei"></b><span data-tzd="Asia/Taipei"></span><span>出發地・UTC+8</span></div><div class="clk"><small>'+esc(t.here||t.city)+'</small><b data-tz="'+esc(t.tz)+'"></b><span data-tzd="'+esc(t.tz)+'"></span><span>'+esc(t.tzNote||'')+'</span></div></div>'+
     '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener noreferrer">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
@@ -788,7 +812,7 @@ function trip(t,tab,di){
   const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂']].concat(t.opera?[['opera','歌劇']]:[],[['photos','回顧'],['alerts','提醒'],['lists','清單'],['money','記帳']]));
   TABS={t:t.id,list:tabs.map(x=>x[0]),cur:tab,di};
   let h=top(t.name,1,t.color,tabs.map(([k,n])=>['#t/'+t.id+'/'+k+'/'+di,n,k===tab]),['#t/'+t.id+'/home/'+di,tab==='home'],tab==='home'?'':(tabs.find(x=>x[0]===tab)||[,''])[1]);
-  if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();
+  if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();heroLoad(t);
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
     return}else if(tab==='days'){
     const d=t.days[di]||t.days[0];
