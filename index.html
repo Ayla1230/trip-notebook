@@ -43,6 +43,13 @@ button,input,select{font:inherit}
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
 .top h1{font-size:24px;flex:1}
 .back{--c:#8FC0DA;display:inline-flex;align-items:center;gap:4px;min-height:50px;padding:0 28px 0 22px;border-radius:50%;border:2px solid var(--c);background:var(--card);background:color-mix(in srgb,var(--c) 38%,var(--card));color:var(--ink);font-family:var(--round);font-size:17px;text-decoration:none;flex:none;transition:background .2s,border-color .2s}
+.fonts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fontb{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 6px;border-radius:18px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.fontb b{font-weight:400;font-size:22px}
+.fontb span{font-size:13px}
+.fontb small{font-family:var(--sans);font-size:11px;color:var(--ink2)}
+.fontb[aria-pressed=true]{border-color:var(--acc);background:#FBEDE6}
+html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-weight:600}
 .back b{font-size:24px;font-weight:400;line-height:1;margin-top:-3px}
 .back:active{transform:scale(.96)}
 .icon{border:0;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14.5px;cursor:pointer;color:var(--ink)}
@@ -290,6 +297,12 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 let DATA=null,ENC=null,KEY=null,SERVER=[];
+const FONTS={round:['圓體','jf 粉圓（預設）',null,'"Huninn","PingFang TC",system-ui,sans-serif','"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif'],
+ serif:['明體','思源宋體（開源）','Noto+Serif+TC:wght@400;600','"Noto Serif TC","Songti TC","PMingLiU",serif','"Noto Serif TC","Songti TC","PMingLiU",serif'],
+ sans:['黑體','思源黑體（開源）',null,'"Noto Sans TC","PingFang TC",system-ui,sans-serif','"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif']};
+function fontLoad(f){const F=FONTS[f];if(F&&F[2]&&!document.getElementById('fnt-'+f)){const l=document.createElement('link');l.id='fnt-'+f;l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+F[2]+'&display=swap';document.head.appendChild(l)}}
+function applyFont(){const f=FONTS[ls.get('tn-font')]?ls.get('tn-font'):'round',F=FONTS[f];fontLoad(f);const r=document.documentElement.style;r.setProperty('--round',F[3]);r.setProperty('--sans',F[4]);document.documentElement.dataset.font=f}
+applyFont();
 
 async function loadEnc(){if(ENC)return ENC;const r=await fetch('data.enc',{cache:'no-cache'}).catch(()=>caches.match('data.enc'));if(!r||!r.ok)throw new Error('load');ENC=await r.json();return ENC}
 async function keyFromPw(pw,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
@@ -445,6 +458,7 @@ function settings(){
    '<div class="card me">'+avatar(1)+'<div class="btns"><label class="btn" for="fpick">從照片選擇</label><label class="btn ghost" for="fcam">拍照</label>'+(ls.get('tn-avatar')?'<button class="btn ghost" id="avdel" type="button">移除</button>':'')+'</div>'+
    '<input type="file" id="fpick" accept="image/*"><input type="file" id="fcam" accept="image/*" capture="user"><p class="err" id="averr" aria-live="polite"></p><p class="muted" style="text-align:center">大頭貼只存在這支手機裡，不會上傳。</p></div>'+
    '<form class="card st" id="nf"><h2>個人資料</h2><div class="rowi"><span>帳號</span><small>'+esc(ls.get('tn-acct')||'—')+'</small></div><div class="rowi"><label style="flex:1">暱稱（首頁會說「嗨，暱稱」）<input id="nick" maxlength="20" value="'+esc(ls.get('tn-name')||'')+'"></label></div><button class="btn ghost" type="submit">儲存暱稱</button></form>'+
+   '<div class="card st"><h2>字體</h2><div class="fonts">'+Object.entries(FONTS).map(([k,F])=>'<button type="button" class="fontb" data-font="'+k+'" aria-pressed="'+((ls.get('tn-font')||'round')===k)+'" style="font-family:'+esc(F[3])+'"><b>'+esc(F[0])+'</b><span style="font-family:'+esc(F[4])+'">旅行手帳</span><small>'+esc(F[1])+'</small></button>').join('')+'</div><p class="muted" style="margin-top:8px">整個 App 一起換。第一次換要連網路下載字體，之後離線也能用。</p></div>'+
    '<div class="card st"><h2>每日日程的日期顏色</h2><div class="btns" style="display:flex;gap:8px"><button type="button" class="btn'+(ls.get('tn-grad')==='up'?' ghost':'')+'" data-grad="down">深到淺</button><button type="button" class="btn'+(ls.get('tn-grad')==='up'?'':' ghost')+'" data-grad="up">淺到深</button></div><p class="muted" style="margin-top:8px">用每趟旅程自己的顏色，從第一天漸層到最後一天。</p></div>'+
    '<div class="card st"><h2>安全</h2>'+(bioGet()?'<div class="rowi"><span>Face ID／指紋</span><small>已開啟，打開 App 要先驗證</small></div><button class="btn ghost" id="biooff" type="button">關閉 Face ID，改回輸入密碼</button>':
      '<div class="rowi"><span>記住這支手機</span><small>'+(ls.get('tn-key')?'已記住，打開不用輸入':'沒有記住，每次都要輸入')+'</small></div>'+(bioCan()?'<button class="btn" id="bioon" type="button">開啟 Face ID／指紋解鎖</button><p class="muted" style="margin:6px 0 0">開啟後，鑰匙會被 Face ID 鎖住，別人拿到手機也打不開。</p>':''))+
@@ -458,6 +472,8 @@ function settings(){
    '<p class="muted foot" style="text-align:center">旅行手帳・'+DATA.trips.length+' 趟旅程</p>';
   const pick=async ev=>{const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;$('#averr').textContent='';
     try{const d=await shrink(f);ls.set('tn-avatar',d);if(ls.get('tn-avatar')!==d)throw 0;settings()}catch(e){$('#averr').textContent='這張照片讀不到，換一張試試。'}};
+  Object.keys(FONTS).forEach(fontLoad);
+  app.querySelectorAll('[data-font]').forEach(b=>b.onclick=()=>{b.dataset.font==='round'?ls.del('tn-font'):ls.set('tn-font',b.dataset.font);applyFont();settings()});
   app.querySelectorAll('[data-grad]').forEach(b=>b.onclick=()=>{b.dataset.grad==='up'?ls.set('tn-grad','up'):ls.del('tn-grad');settings()});
   $('#fpick').onchange=pick;$('#fcam').onchange=pick;
   if($('#avdel'))$('#avdel').onclick=()=>{ls.del('tn-avatar');settings()};
