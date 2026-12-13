@@ -42,6 +42,9 @@ button,input,select{font:inherit}
 /* top bar */
 .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;margin-top:calc(-1*env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 0 10px;background:var(--bg);box-shadow:0 0 0 100vmax var(--bg);clip-path:inset(0 -100vmax)}
 .top h1{font-size:24px;flex:1}
+.back{--c:#8FC0DA;display:inline-flex;align-items:center;gap:4px;min-height:50px;padding:0 28px 0 22px;border-radius:50%;border:2px solid var(--c);background:var(--card);background:color-mix(in srgb,var(--c) 38%,var(--card));color:var(--ink);font-family:var(--round);font-size:17px;text-decoration:none;flex:none;transition:background .2s,border-color .2s}
+.back b{font-size:24px;font-weight:400;line-height:1;margin-top:-3px}
+.back:active{transform:scale(.96)}
 .icon{border:0;background:var(--card);border:1.5px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14.5px;cursor:pointer;color:var(--ink)}
 .off{font-size:12.5px;background:#F2D3C2;border-radius:999px;padding:2px 10px}
 /* trips */
@@ -330,7 +333,7 @@ const TAG={plane:'飛機',subway:'捷運',train:'電車',walk:'步行',taxi:'計
 const SYM={TWD:'NT$',KRW:'₩',CAD:'CA$',EUR:'€',HUF:'Ft',CZK:'Kč',JPY:'¥'};
 function dirUrl(q){return'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(q)}
 function mapUrl(t,q,di){const m=(di!=null&&t.days[di]&&t.days[di].map)||t.map;return(m==='naver'?'https://map.naver.com/p/search/':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(q)}
-function top(title,back){return'<div class="top">'+(back?'<a class="icon" href="#">‹ 全部</a>':'')+'<h1>'+esc(title)+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back?'':'<button class="icon" id="lockbtn">鎖上</button>')+'</div>'}
+function top(title,back,col){return'<div class="top">'+(back?'<a class="back" href="#"'+(col?' style="--c:'+esc(col)+'"':'')+'><b>‹</b>全部</a>':'')+'<h1>'+esc(title)+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back?'':'<button class="icon" id="lockbtn">鎖上</button>')+'</div>'}
 
 function startOf(t){const v=ls.get('tn-start-'+t.id);return v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:t.start||''}
 function dleft(t){const st=startOf(t);return st?Math.ceil((new Date(st+'T00:00:00')-new Date())/864e5):null}
@@ -374,7 +377,7 @@ function fmtMD(d){return(d.getMonth()+1)+'/'+d.getDate()}
 function buildDays(start,n,old){const W='日一二三四五六',o=old||[];return Array.from({length:n},(_,i)=>{let label='DAY '+(i+1),sub='';if(start){const d=new Date(start+'T00:00:00');d.setDate(d.getDate()+i);label=fmtMD(d);sub=W[d.getDay()]}
   const x=o[i]||{};return{label,sub,title:x.title||(i===0?'出發':i===n-1?'回台灣':'第 '+(i+1)+' 天'),memo:x.memo||'',events:x.events||[]}})}
 function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countries[0]))||(t&&COUNTRIES.find(x=>x[2]===t.cur[0]&&x[4]===t.tz))||COUNTRIES.find(x=>x[0]==='日本')||COUNTRIES[0];
-  app.innerHTML=top(t?'編輯旅程':'新增旅程',1)+'<form class="card tf" id="tf">'+
+  app.innerHTML=top(t?'編輯旅程':'新增旅程',1,t?t.color:SWATCH[0])+'<form class="card tf" id="tf">'+
    '<label>要去哪個城市<input id="f_city" required maxlength="20" placeholder="例：大阪" value="'+esc(t?t.city:'')+'"></label>'+
    '<label>旅程名稱<input id="f_name" maxlength="30" placeholder="例：大阪賞楓" value="'+esc(t?t.name:'')+'"></label>'+
    '<label>國家或地區（照簽證分類）<select id="f_ct">'+['home','free','eta','voa','evisa'].map(g=>'<optgroup label="'+esc(VK[g])+'">'+COUNTRIES.map((x,i)=>[x,i]).filter(([x])=>x[7].kinds[0]===g).map(([x,i])=>'<option value="'+i+'"'+(x===c?' selected':'')+'>'+esc(x[1]+' '+x[0])+(g==='home'?'':'・'+esc(x[7].stay.length>14?x[7].stay.slice(0,14)+'…':x[7].stay))+'</option>').join('')+'</optgroup>').join('')+'</select></label><div id="f_visa"></div>'+
@@ -386,7 +389,9 @@ function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countri
    '<button class="btn" type="submit">'+(t?'儲存':'建立旅程')+'</button>'+(t?'<button class="btn warn" type="button" id="f_del">刪除這趟旅程</button>':'')+'</form>'+
    '<p class="muted" style="margin-top:10px">'+(ls.get('tn-gh')?'建立後會自動加密上傳，跟 Claude 說「同步」就會幫你排行程。':'還沒設定同步：旅程會先存在這支手機。到「設定 → 同步」設定好，就能上傳給 Claude。')+'</p>';
   const sv=()=>{const C=COUNTRIES[+$('#f_ct').value];$('#f_visa').innerHTML=C?'<div class="card vz" style="margin:0;box-shadow:none">'+visaItem(C[7])+'</div>':''};$('#f_ct').onchange=sv;sv();
-  $('#f_cus').oninput=()=>{$('#f_cusr').checked=true;$('#f_cusr').nextElementSibling.style.background=$('#f_cus').value};
+  const bc=()=>{const r=document.querySelector('input[name=f_col]:checked');$('.back').style.setProperty('--c',!r?SWATCH[0]:r.value==='custom'?$('#f_cus').value:r.value)};
+  document.querySelectorAll('input[name=f_col]').forEach(r=>r.addEventListener('change',bc));bc();
+  $('#f_cus').oninput=()=>{$('#f_cusr').checked=true;$('#f_cusr').nextElementSibling.style.background=$('#f_cus').value;bc()};
   $('#tf').onsubmit=ev=>{ev.preventDefault();const C=COUNTRIES[+$('#f_ct').value],city=$('#f_city').value.trim();if(!city)return;const st=$('#f_start').value,n=Math.max(1,Math.min(30,+$('#f_n').value||1));
     let dates='日期未定';if(st){const a=new Date(st+'T00:00:00'),b=new Date(a);b.setDate(b.getDate()+n-1);dates=a.getFullYear()+'/'+fmtMD(a)+' – '+fmtMD(b)}
     const wish=$('#f_wish').value.trim(),gm=C[5]==='naver'?['韓國','Naver Map','https://map.naver.com/p']:[C[0].replace(/（.*）/,''),'Google Maps','https://www.google.com/maps'];
@@ -409,7 +414,7 @@ function visaCard(t){const L=(t.countries||[]).map(cty).filter(Boolean);if(!L.le
 function visaPage(){const L=DATA.countries?DATA.countries.list:[];let q='',k='all';
   const draw=()=>{const f=L.filter(c=>(k==='all'||c.kinds.indexOf(k)>=0)&&(!q||c.name.indexOf(q)>=0||c.region.indexOf(q)>=0));
     $('#vl').innerHTML=f.map(c=>'<details class="card"><summary><span>'+esc(c.flag)+' '+esc(c.name)+'</span>'+'<span class="vk '+esc(c.kinds[0])+'" style="margin:0">'+esc(VK[c.kinds[0]]||'')+'</span><small>'+esc(c.stay.length>12?c.stay.slice(0,12)+'…':c.stay)+'</small></summary>'+visaItem(c)+'</details>').join('')||'<p class="muted">找不到。</p>';$('#vn').textContent=f.length+' 個'};
-  app.innerHTML=top('簽證查詢',1)+(visaStale()?'<p class="vwarn">資料已經超過一年，跟 Claude 說「更新簽證」。</p>':'')+'<p class="muted">中華民國護照可以免簽、落地簽或電子簽去的國家和地區。資料：外交部領事事務局 '+esc(DATA.countries?DATA.countries.checked:'')+' 版，實際以各國規定為準。</p>'+
+  app.innerHTML=top('簽證查詢',1,'#9CCB9A')+(visaStale()?'<p class="vwarn">資料已經超過一年，跟 Claude 說「更新簽證」。</p>':'')+'<p class="muted">中華民國護照可以免簽、落地簽或電子簽去的國家和地區。資料：外交部領事事務局 '+esc(DATA.countries?DATA.countries.checked:'')+' 版，實際以各國規定為準。</p>'+
    '<input class="vsrch" id="vq" type="search" placeholder="搜尋國家或地區（例：泰國、歐洲）"><div class="tabs" id="vf">'+[['all','全部']].concat(Object.keys(VK).filter(x=>x!=='home').map(x=>[x,VK[x]])).map(x=>'<button class="tab" type="button" data-vf="'+x[0]+'" aria-current="'+(x[0]==='all')+'">'+esc(x[1])+'</button>').join('')+'</div><p class="muted" id="vn"></p><div class="vlist" id="vl"></div>';
   $('#vq').oninput=e=>{q=e.target.value.trim();draw()};
   app.querySelectorAll('[data-vf]').forEach(b=>b.onclick=()=>{k=b.dataset.vf;app.querySelectorAll('[data-vf]').forEach(x=>x.setAttribute('aria-current',x===b));draw()});draw()}
@@ -436,7 +441,7 @@ function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(f
   c.getContext('2d').drawImage(im,(im.naturalWidth-m)/2,(im.naturalHeight-m)/2,m,m,0,0,S,S);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}
 function settings(){
   let used=0;try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^tn-(ck|exp|rate)-/.test(k))used++}}catch(e){}
-  app.innerHTML=top('設定',1)+
+  app.innerHTML=top('設定',1,'#B39DDB')+
    '<div class="card me">'+avatar(1)+'<div class="btns"><label class="btn" for="fpick">從照片選擇</label><label class="btn ghost" for="fcam">拍照</label>'+(ls.get('tn-avatar')?'<button class="btn ghost" id="avdel" type="button">移除</button>':'')+'</div>'+
    '<input type="file" id="fpick" accept="image/*"><input type="file" id="fcam" accept="image/*" capture="user"><p class="err" id="averr" aria-live="polite"></p><p class="muted" style="text-align:center">大頭貼只存在這支手機裡，不會上傳。</p></div>'+
    '<form class="card st" id="nf"><h2>個人資料</h2><div class="rowi"><span>帳號</span><small>'+esc(ls.get('tn-acct')||'—')+'</small></div><div class="rowi"><label style="flex:1">暱稱（首頁會說「嗨，暱稱」）<input id="nick" maxlength="20" value="'+esc(ls.get('tn-name')||'')+'"></label></div><button class="btn ghost" type="submit">儲存暱稱</button></form>'+
@@ -492,7 +497,7 @@ function tripHome(t){
 }
 function trip(t,tab,di){
   const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['alerts','提醒'],['lists','清單'],['money','記帳']]);
-  let h=top(t.name,1)+'<nav class="tabs">'+tabs.map(([k,n])=>'<a class="tab" href="#t/'+t.id+'/'+k+'/'+di+'" aria-current="'+(k===tab)+'">'+esc(n)+'</a>').join('')+'</nav>';
+  let h=top(t.name,1,t.color)+'<nav class="tabs">'+tabs.map(([k,n])=>'<a class="tab" href="#t/'+t.id+'/'+k+'/'+di+'" aria-current="'+(k===tab)+'">'+esc(n)+'</a>').join('')+'</nav>';
   if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
     return}else if(tab==='days'){
