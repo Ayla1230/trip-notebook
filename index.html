@@ -187,6 +187,24 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .safe{background:#EEF5EC;border-color:#CFE3CB}
 .safe li{margin:4px 0;font-size:13.5px}
 .safe ul{margin:6px 0 0;padding-left:18px}
+.op{padding:14px 16px;margin-top:10px}
+.op h3{font-size:17px;line-height:1.35}
+.op .oc{font-size:12.5px;color:var(--ink2);margin:1px 0 8px}
+.op .st2{display:inline-block;font-size:12.5px;border-radius:999px;padding:2px 10px;margin-bottom:6px}
+.st2.on{background:#DDF1E3;color:#1F6B3A}.st2.off{background:#F6DADA;color:#8E2A2A}.st2.check{background:#FBEFD5;color:#7A5214}
+.op dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;margin:6px 0 0;font-size:13.5px}
+.op dt{color:var(--ink2)}.op dd{margin:0}.op ol{margin:0;padding-left:18px}.op li{margin:1px 0}
+.stu{display:block;border-radius:10px;padding:6px 10px;margin-top:8px;font-size:13px;line-height:1.45}
+.stu.yes{background:#DDF1E3}.stu.no{background:#F6DADA}.stu.unk{background:#FBEFD5}.stu.age{background:#E3EAF7}
+.stu b{font-weight:500;display:block}
+.late{font-size:12.5px;color:#8E2A2A;margin-top:6px}
+/* ask claude */
+.askc textarea{width:100%;min-height:64px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;font:inherit;font-size:16px;background:#fff;color:var(--ink);resize:vertical}
+.chipsq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chipsq button,.near a{border:0;background:var(--soft);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13.5px;cursor:pointer;text-decoration:none;font-family:inherit}
+.near{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.askc .row3{display:flex;align-items:center;gap:10px;justify-content:space-between;margin-top:8px;flex-wrap:wrap}
+.askc label.gl{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink2)}
 .srch{display:flex;align-items:center;gap:8px;background:rgba(118,112,95,.12);border-radius:12px;padding:0 10px;height:40px;margin:4px 0 6px}
 .srch svg{width:17px;height:17px;color:var(--ink2);flex:none}
 .srch input{flex:1;border:0;background:transparent;font-size:16px;color:var(--ink);outline:0;height:100%;-webkit-appearance:none}
@@ -225,6 +243,7 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .ss .tc{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-family:var(--round);text-align:center;padding:24px;animation:fd 2.4s both}
 .ss .tc small{opacity:.75;letter-spacing:.12em}.ss .tc b{font-weight:400;font-size:30px}
 @keyframes fd{from{opacity:0}15%{opacity:1}85%{opacity:1}to{opacity:0}}
+.kd.opera{background:#EADCF3}
 .kd.tbd{background:#FBE3B6}.kd.daily{background:#F8DCEB}
 .dly{display:flex;gap:12px;align-items:center;padding:12px 0 4px;border-top:.5px solid var(--line)}
 .dly:first-of-type{border-top:0}
@@ -417,7 +436,7 @@ function top(title,back,col){return'<div class="top">'+(back?'<a class="back" hr
 
 function startOf(t){const v=ls.get('tn-start-'+t.id);return v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:t.start||''}
 function dleft(t){const st=startOf(t);return st?Math.ceil((new Date(st+'T00:00:00')-new Date())/864e5):null}
-const KIND={daily:'每天',flight:'登機',train:'火車',bus:'巴士',ferry:'渡輪',confs:'研討會開始',confe:'研討會結束',other:'預約'};
+const KIND={daily:'每天',opera:'歌劇',flight:'登機',train:'火車',bus:'巴士',ferry:'渡輪',confs:'研討會開始',confe:'研討會結束',other:'預約'};
 function remStore(t){try{return JSON.parse(ls.get('tn-rem-'+t.id)||'{}')}catch(e){return{}}}
 function rems(t){const st=remStore(t),del=st.del||[],ed=st.ed||{};
   return (t.reminders||[]).filter(r=>del.indexOf(r.id)<0).map(r=>Object.assign({},r,ed[r.id]||{})).concat((st.add||[]).filter(r=>del.indexOf(r.id)<0).map(r=>Object.assign({},r,ed[r.id]||{})))
@@ -426,7 +445,7 @@ function tzOff(ts,tz){const o={};new Intl.DateTimeFormat('en-US',{timeZone:tz,ho
   return Date.UTC(+o.year,+o.month-1,+o.day,+o.hour%24,+o.minute,+o.second)-ts}
 function remAt(t,r){const st=startOf(t);if(!st||!r.time)return null;const[y,m,d]=st.split('-').map(Number),[hh,mm]=r.time.split(':').map(Number);
   let g=Date.UTC(y,m-1,d+r.day,hh,mm);const tz=r.tz||t.tz;try{g-=tzOff(g,tz);g=Date.UTC(y,m-1,d+r.day,hh,mm)-tzOff(g,tz)}catch(e){}return g}
-function dayName(t,day){return day<0?'出發前一天':'DAY '+(day+1)+(t.days[day]?'・'+t.days[day].label:'')}
+function dayName(t,day){if(day<-1){const d=dOf(t,day);return(d?d.getFullYear()+'/'+mdw(d)+'・':'')+'出發前 '+(-day)+' 天'}return day<0?'出發前一天':'DAY '+(day+1)+(t.days[day]?'・'+t.days[day].label:'')}
 function leftTxt(ms){const m=Math.round(ms/6e4);if(m<60)return m+' 分鐘後';const h=Math.floor(m/60);if(h<48)return h+' 小時 '+(m%60)+' 分後';return Math.floor(h/24)+' 天後'}
 function nextRem(t){const now=Date.now();let best=null;rems(t).concat(dailyExp(t)).forEach(r=>{const at=remAt(t,r);if(at&&at>now&&(!best||at<best.at))best={r,at}});return best}
 const DAILY0=[{id:'d-shoot',time:'09:00',to:'18:00',title:'拍 setlog（每小時）',note:'每個整點拍一段：景點、食物、路上的小片段',on:true},{id:'d-ig',time:'21:30',title:'睡前把今天的 setlog 發到 IG',note:'挑照片和影片、剪好，發限動或貼文',on:true}];
@@ -536,6 +555,8 @@ async function pPlay(t,L){const[o,close]=pOverlay('ss');let i=0,timer=null,pause
     try{const u=await pDec(p.iv,p.ct);if(stop){URL.revokeObjectURL(u);return}const old=url;url=u;v.innerHTML='<img alt="" src="'+u+'"><div class="cap"><small>'+(d?'DAY '+(p.day+1)+'・'+esc(d.label):'')+'</small><b>'+esc(d?d.title:'')+'</b></div>';if(old)setTimeout(()=>URL.revokeObjectURL(old),500)}catch(e){}
     i++;timer=setTimeout(step,3600)};
   step()}
+function gcal(t,r,at){const z=n=>String(n).padStart(2,'0'),f=ms=>{const d=new Date(ms);return d.getUTCFullYear()+z(d.getUTCMonth()+1)+z(d.getUTCDate())+'T'+z(d.getUTCHours())+z(d.getUTCMinutes())+'00Z'};
+  return'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent((KIND[r.kind]?KIND[r.kind]+'｜':'')+remTitle(r))+'&dates='+f(at)+'/'+f(at+(r.kind==='flight'?30:15)*6e4)+'&ctz='+encodeURIComponent(r.tz||t.tz)+'&details='+encodeURIComponent(t.name+(r.note?'\n'+r.note:'')+'\n想提前 '+(+r.before||0)+' 分鐘通知：儲存前在「通知」改成 '+(+r.before||0)+' 分鐘')}
 function remTitle(r){return(r.tbd&&r.time?'（預計）':'')+r.title}
 const REPO='Ayla1230/trip-notebook';
 let COUNTRIES=[];
@@ -643,6 +664,25 @@ function searchView(v){const V=v.toLowerCase(),has=(...xs)=>xs.some(x=>x&&String
   let h='',last;R.forEach(r=>{const g=r.t?r.t.name:'簽證';if(g!==last){h+='<p class="qh">'+esc(g)+'</p>';last=g}
     h+='<a class="card qi" href="'+esc(r.href)+'"><span class="qe">'+esc(r.e)+'</span><div style="min-width:0"><b>'+hl(r.title,v)+'</b><small>'+hl(r.sub,v)+'</small></div></a>'});
   return h+(R.length>=80?'<p class="muted" style="text-align:center">只顯示前 80 筆，打更多字縮小範圍</p>':'')}
+function getLoc(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('noloc'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(e),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})})}
+function tripNow(t){const st=startOf(t);if(!st)return null;const k=Math.floor((Date.now()-new Date(st+'T00:00:00'))/864e5);return k>=0&&k<t.days.length?k:null}
+function askPrompt(t,q,c){const di=tripNow(t),d=di!=null?t.days[di]:null;
+  return['我正在用旅行手帳，這趟是「'+t.name+'」（'+t.dates+'，'+(t.city||'')+'）。',
+    d?'今天是 DAY '+(di+1)+'（'+d.label+'）：'+d.title+'。今天的行程：'+(d.events||[]).map(e=>(e.time?e.time+' ':'')+e.title).join('、')+'。':'',
+    c?'我現在的位置：緯度 '+c.latitude.toFixed(5)+'、經度 '+c.longitude.toFixed(5)+'（誤差約 '+Math.round(c.accuracy)+' 公尺）。':'',
+    '關於我：台灣的大學生、預算有限、喜歡歌劇；這趟每天晚上 6 點前回住處。',
+    '問題：'+q,'請用繁體中文回答，推薦具體的店名或地點、大概價格、走路或搭車多久，附 Google Maps 可以搜尋的名稱。'].filter(Boolean).join('\n')}
+document.addEventListener('click',async ev=>{const a=ev.target.closest('[data-aq],#aqgo,[data-near]');if(!a)return;const m=location.hash.match(/^#t\/([a-z0-9-]+)\//),t=m&&DATA&&DATA.trips.find(x=>x.id===m[1]);if(!t)return;
+  if(a.dataset.aq){$('#aqt').value=a.dataset.aq;$('#aqt').focus();return}
+  if(a.dataset.near){ev.preventDefault();const w=window.open('about:blank','_blank');try{const c=await getLoc(),q=a.dataset.near;
+      const u=t.map==='naver'?'https://map.naver.com/p/search/'+encodeURIComponent({restaurants:'맛집',cafe:'카페',supermarket:'올리브영',['souvenir shop']:'기념품'}[q]||q):'https://www.google.com/maps/search/'+encodeURIComponent(q)+'/@'+c.latitude.toFixed(5)+','+c.longitude.toFixed(5)+',16z';
+      if(w){w.opener=null;w.location.href=u}else location.href=u}catch(e){if(w)w.close();alert('讀不到位置：請在 iPhone 設定 → 隱私權 → 定位服務，允許 Safari 網站使用位置。')}return}
+  const q=$('#aqt').value.trim();if(!q){$('#aqt').focus();$('#aqmsg').textContent='先打你想問的事，或點上面的問題。';return}
+  const w=window.open('about:blank','_blank');let c=null;
+  if($('#aqloc').checked){$('#aqmsg').textContent='讀取位置中…';try{c=await getLoc()}catch(e){$('#aqmsg').textContent='讀不到位置，先不附位置。'}}
+  const pr=askPrompt(t,q,c);let cp=false;try{await navigator.clipboard.writeText(pr);cp=true}catch(e){}
+  const u='https://claude.ai/new?q='+encodeURIComponent(pr);if(w){w.opener=null;w.location.href=u}else location.href=u;
+  $('#aqmsg').textContent=cp?'已打開 Claude；問題也複製好了，沒有自動填上的話直接貼上。':'已打開 Claude。'});
 function avStyle(){const a=ls.get('tn-avatar');return a&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(a)?' style="background-image:url('+a+')"':''}
 function avatar(big){const n=(ls.get('tn-name')||ls.get('tn-acct')||'旅').trim();return(big?'<div class="av" id="avbig"':'<a class="av" href="#settings" aria-label="設定"')+avStyle()+'>'+(ls.get('tn-avatar')?'':esc([...n][0]||'旅').toUpperCase())+(big?'</div>':'</a>')}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=320,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(im.naturalWidth,im.naturalHeight);
@@ -697,9 +737,15 @@ function tripHome(t){
     '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener noreferrer">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
   {const n=nextRem(t),c=rems(t).length;h+='<a class="card nextr" href="#t/'+t.id+'/alerts/0"><span class="bell">⏰</span><div>'+(n?'<small>下一個提醒・'+esc(KIND[n.r.kind]||'')+'・'+esc(dayName(t,n.r.day))+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b>':'<small>時間提醒</small><b>'+c+' 個提醒：車次、登機、研討會</b>')+'</div>'+(n?'<span class="left">'+leftTxt(n.at-Date.now())+'</span>':'<span class="left">›</span>')+'</a>'}
   h+=visaCard(t);
+  h+='<div class="card ask askc"><h3>💬 問 Claude</h3><p class="muted" style="margin:4px 0 8px">隨時問這趟旅程的事。會打開 Claude App，問題和這趟的行程一起帶過去。</p>'+
+    '<div class="chipsq">'+['附近有什麼好吃的','附近可以買什麼伴手禮','附近有藥妝或超市嗎','今天行程怎麼調整','今晚有什麼歌劇或音樂會'].map(q=>'<button type="button" data-aq="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
+    '<textarea id="aqt" maxlength="800" placeholder="想問什麼都可以，例：預算 20 歐想吃道地的"></textarea>'+
+    '<div class="row3"><label class="gl"><input type="checkbox" role="switch" class="tg" id="aqloc"> 附上我現在的位置</label><button class="btn" type="button" id="aqgo">問 Claude ↗</button></div>'+
+    '<p class="muted" id="aqmsg" style="margin-top:6px;font-size:12.5px">位置只在按下去時讀一次，跟問題一起送到你的 Claude；App 不會存。</p>'+
+    '<p class="muted" style="margin:10px 0 0;font-size:13px">不用 AI，直接看附近：</p><div class="near">'+[['🍜 美食','restaurants'],['☕ 咖啡','cafe'],['🛒 超市・藥妝','supermarket'],['🎁 伴手禮','souvenir shop']].map(([n,q])=>'<a href="#" data-near="'+esc(q)+'">'+n+'</a>').join('')+'</div></div>';
   if(t.mini)h+='<div class="mini2">'+t.mini.map(m=>'<div class="card"><h3><i style="background:'+esc(m[1])+'">'+esc(m[0])+'</i>'+esc(m[2])+'</h3>'+m[3].map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>').join('')+'</div>';
   const est=t.estimate?'預估 NT$ '+fmt(t.estimate.rows.reduce((x,r)=>x+r.lo,0))+' 起':'記下每一筆花費';
-  const J=[['days','行程',t.days.length+' 天時間軸'],['places',t.placesTitle,t.places.length+' 個地方']].concat(t.foods?[['food','必吃',t.foods.length+' 樣在地美食']]:[],[['go','交通住宿','航班・住宿・車票'],['book','預訂','機票・住宿・餐廳預約'],['photos','回顧','照片・每天回顧'],['lists','清單','待辦・出發前・行李'],['alerts','提醒','車次・登機・研討會'],['money','記帳',est]]);
+  const J=[['days','行程',t.days.length+' 天時間軸'],['places',t.placesTitle,t.places.length+' 個地方']].concat(t.foods?[['food','必吃',t.foods.length+' 樣在地美食']]:[],[['go','交通住宿','航班・住宿・車票'],['book','預訂','機票・住宿・餐廳預約']].concat(t.opera?[['opera','歌劇',t.opera.filter(o=>o.status==='on').length+' 個有演出・怎麼訂票']]:[],[['photos','回顧','照片・每天回顧'],['lists','清單','待辦・出發前・行李'],['alerts','提醒','車次・登機・研討會'],['money','記帳',est]]));
   h+='<div class="jump2">'+J.map(j=>'<a class="card" href="#t/'+t.id+'/'+j[0]+'/0"><b>'+esc(j[1])+'</b><span>'+esc(j[2])+'</span></a>').join('')+'</div>';
   if(t.notes)h+='<div class="card notes"><h3>要記得</h3><ul>'+t.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>';
   if(t.local)h+='<div class="card ask"><h3>手機新增的旅程</h3><p class="muted" style="margin:6px 0 10px">'+syncState(t)+'　'+(t.wish?'想做的事：'+esc(t.wish):'到「行程」可以自己加每天要做的事。')+'</p><a class="btn ghost" href="#edit/'+esc(t.id)+'" style="display:inline-block;text-decoration:none">編輯旅程</a></div>';
@@ -707,7 +753,7 @@ function tripHome(t){
   return h;
 }
 function trip(t,tab,di){
-  const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂'],['photos','回顧'],['alerts','提醒'],['lists','清單'],['money','記帳']]);
+  const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂']].concat(t.opera?[['opera','歌劇']]:[],[['photos','回顧'],['alerts','提醒'],['lists','清單'],['money','記帳']]));
   let h=top(t.name,1,t.color)+'<nav class="tabs">'+tabs.map(([k,n])=>'<a class="tab" href="#t/'+t.id+'/'+k+'/'+di+'" aria-current="'+(k===tab)+'">'+esc(n)+'</a>').join('')+'</nav>';
   if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
@@ -735,6 +781,13 @@ function trip(t,tab,di){
   }else if(tab==='food'&&t.foods){
     let cur='';t.foods.forEach(f=>{if(f.city!==cur){h+='<p class="sec">'+esc(f.city)+'</p>';cur=f.city}
       h+='<div class="card item"><h3>'+esc(f.name)+'</h3><p>'+esc(f.what)+'</p><p style="color:var(--ink)">去哪吃：'+esc(f.where)+'</p>'+(f.q?'<a class="map" href="'+mapUrl(t,f.q)+'" target="_blank" rel="noopener noreferrer">地圖 ↗</a>':'')+'</div>'});
+  }else if(tab==='opera'){
+    const SL={on:'你去的時候有演出',off:'你去的時候沒有演出',check:'要再確認'},SU={yes:['✅ 台灣學生證可以用','yes'],no:['❌ 台灣學生證不行','no'],unk:['⚠️ 學生證不確定','unk'],age:['🪪 看年齡，不用學生證','age']};
+    h+='<div class="card st" style="margin-top:4px"><h2>🎭 歌劇</h2><p class="muted">這趟會經過的歌劇院和歌劇節：你去的那幾天有沒有演出、怎麼訂票、台灣學生證能不能用。開賣日已經加到「提醒」，可以一鍵加到 Google 日曆。資料查於 2026/12，節目和優惠每季會變，訂票前看官網。</p></div>'+
+      t.opera.map(o=>'<div class="card op"><span class="st2 '+esc(o.status)+'">'+esc(SL[o.status]||'')+'</span><h3>'+esc(o.name)+'</h3><p class="oc">'+esc(o.city)+'</p><dl><dt>日期</dt><dd>'+esc(o.when)+'</dd><dt>節目</dt><dd>'+esc(o.show)+'</dd><dt>怎麼訂</dt><dd><ol>'+o.how.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol></dd><dt>何時訂</dt><dd>'+esc(o.timing)+'</dd></dl>'+
+        '<div class="stu '+SU[o.student][1]+'"><b>'+SU[o.student][0]+'</b><span>'+esc(o.stuNote)+'</span></div>'+(o.late?'<p class="late">⚠️ 晚上演出、散場很晚，會超過「6 點前回住處」</p>':'')+
+        '<div class="lks" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+o.links.map(([n,u])=>'<a class="map" style="background:var(--soft);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:13.5px" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(n)+' ↗</a>').join('')+'</div></div>').join('');
+    app.innerHTML=h;tick();return;
   }else if(tab==='photos'){
     photosTab(t).then(x=>{h+=x;app.innerHTML=h;tick();
       $('#phin').onchange=ev=>{const f=[...ev.target.files];ev.target.value='';if(f.length)pAdd(t,f)};photosFill(t)});
@@ -749,13 +802,13 @@ function trip(t,tab,di){
   }else if(tab==='alerts'){
     const L=rems(t),st=startOf(t);
     h+='<div class="card st" style="margin-top:4px"><h2>出發日</h2><label class="muted" style="display:flex;flex-direction:column;gap:4px">DAY 1 是哪一天'+(t.start?'':'（日期定了填這裡，倒數和行事曆提醒才會有日期）')+'<input type="date" id="sd" value="'+esc(st)+'" style="font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink)"></label></div>'+
-      '<div class="card st"><h2>提醒怎麼跳</h2><p class="muted">App 開著的時候，時間到會在畫面上跳提示。提醒只存在這支手機，不會連到任何日曆。</p></div>'+
+      '<div class="card st"><h2>提醒怎麼跳</h2><p class="muted">車次、登機、研討會、歌劇這些重要提醒，按「加到 Google 日曆 ↗」再按儲存，App 關著也會通知。setlog、發 IG 這種每天提醒只在 App 開著時跳，不會加到日曆。</p></div>'+
       '<div class="card st"><h2>每天提醒</h2><p class="muted" style="margin-bottom:6px">旅程的每一天都會提醒，當地時間。所有旅程共用這個設定。</p>'+daily().map(d=>'<div class="dly"><div style="flex:1"><b>'+esc(d.title)+'</b><small>'+esc(d.note)+'</small></div><input type="checkbox" role="switch" class="tg" data-don="'+d.id+'"'+(d.on?' checked':'')+' aria-label="'+esc(d.title)+'"></div>'+
         '<div class="dlr">'+(d.to?'<input class="tm3" type="time" data-dt="'+d.id+'" value="'+esc(d.time)+'" aria-label="開始"><span>–</span><input class="tm3" type="time" data-dto="'+d.id+'" value="'+esc(d.to)+'" aria-label="結束"><small>每小時・一天 '+slots(d).length+' 次</small>':'<input class="tm3" type="time" data-dt="'+d.id+'" value="'+esc(d.time)+'" aria-label="時間"><small>每天一次</small>')+'</div>'+
         '<div class="dlk">'+(d.id==='d-ig'?'<a class="map" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">打開 IG ↗</a>':'')+'</div>').join('')+'</div>'+
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><p class="sec" style="margin:0">全部提醒</p><button class="btn ghost" id="radd" type="button" style="padding:6px 14px;font-size:14px">＋ 新增</button></div><div id="redit"></div>';
     let cur=null;L.forEach(r=>{if(r.day!==cur){cur=r.day;h+='<p class="muted" style="margin:14px 2px 0">'+esc(dayName(t,r.day))+'</p>'}
-      const at=remAt(t,r);h+='<div class="card rm"><div class="tm">'+esc(r.time||'--:--')+'<small>'+(r.tz&&r.tz!==t.tz?'台北時間':'當地時間')+'</small></div><div><span class="kd '+esc(r.kind)+'">'+esc(KIND[r.kind]||'提醒')+'</span>'+(!r.time?'<span class="kd tbd">時間待填</span>':r.tbd?'<span class="kd tbd">預計</span>':'')+'<h3>'+esc(r.title)+'</h3><p>提前 '+(+r.before||0)+' 分鐘提醒'+(at&&at>Date.now()?'・'+leftTxt(at-Date.now()):'')+'</p>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+'</div><button class="ed" data-ed="'+esc(r.id)+'" type="button">改</button></div>'});
+      const at=remAt(t,r);h+='<div class="card rm"><div class="tm">'+esc(r.time||'--:--')+'<small>'+(r.tz&&r.tz!==t.tz?'台北時間':'當地時間')+'</small></div><div><span class="kd '+esc(r.kind)+'">'+esc(KIND[r.kind]||'提醒')+'</span>'+(!r.time?'<span class="kd tbd">時間待填</span>':r.tbd?'<span class="kd tbd">預計</span>':'')+'<h3>'+esc(r.title)+'</h3><p>提前 '+(+r.before||0)+' 分鐘提醒'+(at&&at>Date.now()?'・'+leftTxt(at-Date.now()):'')+'</p>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+(at&&r.kind!=='daily'?'<a class="map" href="'+esc(gcal(t,r,at))+'" target="_blank" rel="noopener noreferrer">加到 Google 日曆 ↗</a>':'')+'</div><button class="ed" data-ed="'+esc(r.id)+'" type="button">改</button></div>'});
     app.innerHTML=h;tick();
     const save=st2=>{ls.set('tn-rem-'+t.id,JSON.stringify(st2))};
     $('#sd').onchange=ev=>{const v=ev.target.value;if(!v||v===t.start)ls.del('tn-start-'+t.id);else ls.set('tn-start-'+t.id,v);route(true)};
@@ -802,7 +855,7 @@ function trip(t,tab,di){
   app.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ls.set(x.dataset.k,x.checked?'1':'0');route(true)});
 }
 function route(keep){
-  const y=scrollY,m=location.hash.match(/^#t\/([a-z0-9-]+)\/(home|days|places|food|go|book|photos|alerts|lists|money)\/(\d+)$/);const t=m&&DATA.trips.find(x=>x.id===m[1]);
+  const y=scrollY,m=location.hash.match(/^#t\/([a-z0-9-]+)\/(home|days|places|food|go|book|opera|photos|alerts|lists|money)\/(\d+)$/);const t=m&&DATA.trips.find(x=>x.id===m[1]);
   const em=location.hash.match(/^#edit\/([a-z0-9-]+)$/),et=em&&DATA.trips.find(x=>x.id===em[1]&&x.local);
   if(t)trip(t,m[2],Math.min(+m[3],t.days.length-1));else if(location.hash==='#settings')settings();else if(location.hash==='#new')tripForm(null);else if(location.hash==='#visa')visaPage();else if(et)tripForm(et);else home();
   scrollTo(0,keep?y:0);
