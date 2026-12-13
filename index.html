@@ -281,6 +281,12 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tm3{font-size:16px;border:0;border-radius:9px;padding:5px 9px;background:#EFEBE0;color:var(--ink);width:118px!important;flex:none;font-variant-numeric:tabular-nums}
 .dlr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 10px}.dlr span{color:var(--ink2)}.dlr small{color:var(--ink2);font-size:12.5px;margin-left:auto}
 .dlk{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13.5px}.dlk:empty{display:none}
+.gweb{display:flex;flex-direction:column;margin:6px 0 4px;background:var(--card);border-radius:16px;border:1px solid rgba(60,40,30,.06);box-shadow:0 1px 2px rgba(60,40,30,.06);overflow:hidden}
+.gweb a{display:flex;align-items:center;gap:12px;padding:12px 14px;color:var(--ink);text-decoration:none;font-size:15px;border-top:.5px solid rgba(60,40,30,.12)}
+.gweb a:first-child{border-top:0}.gweb a:active{background:rgba(60,40,30,.05)}
+.gweb b{flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;font:700 15px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;color:#fff;background:#4285F4}
+.gweb a+a b{background:none;font-size:17px}
+.gweb span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gweb i{font-style:normal;color:var(--ink2)}
 .rmbar{display:flex;flex-direction:column;margin:0 0 10px;background:var(--card);border-radius:16px;box-shadow:0 1px 2px rgba(60,40,30,.06);border:1px solid rgba(60,40,30,.06);overflow:hidden}
 .rmbar a{display:flex;gap:10px;align-items:baseline;text-decoration:none;font-size:14px;color:var(--ink);padding:10px 14px;border-top:.5px solid rgba(60,40,30,.12)}
 .rmbar a:first-child{border-top:0}
@@ -712,10 +718,11 @@ function searchView(v){const V=v.toLowerCase(),has=(...xs)=>xs.some(x=>x&&String
     (t.lists||[]).forEach(L=>L.groups.forEach(g=>g.items.forEach(it=>{if(has(it.t,it.n))add('☑️',it.t,L.title+(it.n?'・'+it.n:''),T+'lists/0',t)})));
     rems(t).forEach(r=>{if(has(r.title,r.note))add('⏰',r.title,dayName(t,r.day)+(r.time?' '+r.time:''),T+'alerts/0',t)})});
   COUNTRIES.forEach(c=>{const o=c[7];if(has(o.name))add(o.flag,o.name,(o.kinds.map(k=>VK[k]).join('、'))+'・可以待 '+o.stay,'#visa',null)});
-  if(!R.length)return'<p class="muted" style="text-align:center;margin-top:30px">找不到「'+esc(v)+'」</p>';
+  const q=encodeURIComponent(v),G='<div class="gweb"><a href="https://www.google.com/search?q='+q+'" target="_blank" rel="noopener noreferrer"><b>G</b><span>用 Google 搜尋「'+esc(v)+'」</span><i>↗</i></a><a href="https://www.google.com/maps/search/'+q+'" target="_blank" rel="noopener noreferrer"><b>📍</b><span>在 Google 地圖找</span><i>↗</i></a></div>';
+  if(!R.length)return'<p class="muted" style="text-align:center;margin:24px 0 14px">手帳裡找不到「'+esc(v)+'」</p>'+G;
   let h='',last;R.forEach(r=>{const g=r.t?r.t.name:'簽證';if(g!==last){h+='<p class="qh">'+esc(g)+'</p>';last=g}
     h+='<a class="card qi" href="'+esc(r.href)+'"><span class="qe">'+esc(r.e)+'</span><div style="min-width:0"><b>'+hl(r.title,v)+'</b><small>'+hl(r.sub,v)+'</small></div></a>'});
-  return h+(R.length>=80?'<p class="muted" style="text-align:center">只顯示前 80 筆，打更多字縮小範圍</p>':'')}
+  return G+h+(R.length>=80?'<p class="muted" style="text-align:center">只顯示前 80 筆，打更多字縮小範圍</p>':'')}
 function getLoc(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('noloc'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(e),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})})}
 function tripNow(t){const st=startOf(t);if(!st)return null;const k=Math.floor((Date.now()-new Date(st+'T00:00:00'))/864e5);return k>=0&&k<t.days.length?k:null}
 function askPrompt(t,q,c){const di=tripNow(t),d=di!=null?t.days[di]:null;
