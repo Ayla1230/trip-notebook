@@ -72,9 +72,12 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tab[aria-current=true]{background:var(--hi);border-color:var(--hi);color:var(--ink)}
 .dayt{display:flex;flex-direction:column;align-items:center;line-height:1.25;border-radius:16px;padding:6px 10px;min-width:62px}
 .dayt small{font-size:12px}
-.tabs .dayt{background:color-mix(in srgb,var(--c) var(--p),#FFFEFA);border-color:color-mix(in srgb,var(--c) calc(var(--p) + 10%),#E4DFCC);color:var(--ink)}
-.tabs .dayt small{color:color-mix(in srgb,var(--ink) 75%,transparent)}
-.tabs .dayt[aria-current=true]{background:color-mix(in srgb,var(--c) var(--p),#FFFEFA);border:2px solid var(--ink);box-shadow:0 3px 8px rgba(60,40,30,.18);font-weight:500}
+.tabs .dayt{position:relative;background:var(--card);border:1px solid rgba(60,40,30,.08);box-shadow:0 1px 2px rgba(60,40,30,.06);color:var(--ink);padding:7px 10px 10px;font-variant-numeric:tabular-nums}
+.tabs .dayt small{color:var(--ink2)}
+.tabs .dayt::after{content:"";position:absolute;left:50%;bottom:4px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:color-mix(in srgb,var(--c) var(--p),transparent)}
+.tabs .dayt[aria-current=true]{background:color-mix(in srgb,var(--c) 88%,#FFFEFA);border-color:transparent;box-shadow:0 4px 12px color-mix(in srgb,var(--c) 45%,transparent);font-weight:600;color:color-mix(in srgb,var(--c) 18%,#1E1814)}
+.tabs .dayt[aria-current=true] small{color:inherit;opacity:.75}
+.tabs .dayt[aria-current=true]::after{background:color-mix(in srgb,#1E1814 35%,transparent)}
 .dhead.gr{border-left:8px solid color-mix(in srgb,var(--c) var(--p),#FFFEFA)}
 .dhead{padding:14px 16px;margin-bottom:6px}
 .dhead small{color:var(--ink2);font-size:13px}
@@ -255,9 +258,12 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tm3{font-size:16px;border:0;border-radius:9px;padding:5px 9px;background:#EFEBE0;color:var(--ink);width:118px!important;flex:none;font-variant-numeric:tabular-nums}
 .dlr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 10px}.dlr span{color:var(--ink2)}.dlr small{color:var(--ink2);font-size:12.5px;margin-left:auto}
 .dlk{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13.5px}.dlk:empty{display:none}
-.rmbar{display:flex;flex-direction:column;gap:6px;margin:0 0 8px}
-.rmbar a{display:flex;gap:8px;align-items:center;text-decoration:none;font-size:13.5px;background:#FFF6E0;border:1.5px solid #F1DDA9;border-radius:14px;padding:6px 12px}
-.rmbar b{font-family:var(--round);font-weight:400;font-variant-numeric:tabular-nums}
+.rmbar{display:flex;flex-direction:column;margin:0 0 10px;background:var(--card);border-radius:16px;box-shadow:0 1px 2px rgba(60,40,30,.06);border:1px solid rgba(60,40,30,.06);overflow:hidden}
+.rmbar a{display:flex;gap:10px;align-items:baseline;text-decoration:none;font-size:14px;color:var(--ink);padding:10px 14px;border-top:.5px solid rgba(60,40,30,.12)}
+.rmbar a:first-child{border-top:0}
+.rmbar b{flex:none;min-width:3.6em;font-family:var(--round);font-weight:600;font-variant-numeric:tabular-nums;color:color-mix(in srgb,var(--c,#C9A23A) 55%,#2A211D)}
+.rmbar small{font-size:12px;white-space:nowrap}
+.rmbar b.tbd{font-weight:400;color:var(--ink2);font-size:12.5px}
 .nextr{display:flex;gap:12px;align-items:center;padding:14px 16px;margin-top:12px;text-decoration:none;border:2px solid #F1DDA9;background:#FFF9EA}
 .nextr .bell{font-size:26px}
 .nextr div{flex:1}.nextr small{color:var(--ink2);font-size:12.5px;display:block}.nextr b{font-weight:500}
@@ -761,7 +767,7 @@ function trip(t,tab,di){
     const d=t.days[di]||t.days[0];
     const n=t.days.length,up=ls.get('tn-grad')==='up',pc=i=>{const f=n>1?i/(n-1):0;return Math.round(up?12+88*f:100-88*f)+'%'};
     h+='<div class="tabs">'+t.days.map((x,i)=>'<a class="tab dayt" href="#t/'+t.id+'/days/'+i+'" aria-current="'+(i===di)+'" style="--c:'+esc(t.color)+';--p:'+pc(i)+'">'+esc(x.label)+'<small>'+esc(x.sub)+'</small></a>').join('')+'</div>';
-    const dr=rems(t).filter(r=>r.day===di||(di===0&&r.day<0));if(dr.length)h+='<div class="rmbar">'+dr.map(r=>'<a href="#t/'+t.id+'/alerts/0">⏰ <b>'+esc(r.time||'時間待填')+'</b>'+esc(remTitle(r))+(r.day<0?'（前一天）':'')+'</a>').join('')+'</div>';
+    const dr=rems(t).filter(r=>r.day===di||(di===0&&r.day<0));if(dr.length)h+='<div class="rmbar" style="--c:'+esc(t.color)+'">'+dr.map(r=>'<a href="#t/'+t.id+'/alerts/0"><b'+(r.time?'>'+esc(r.time):' class="tbd">時間待填')+'</b><span>'+esc(remTitle(r))+(r.day<0?' <small class="muted">'+(r.day===-1?'前一天':'出發前 '+(-r.day)+' 天')+'</small>':'')+'</span></a>').join('')+'</div>';
     h+='<div class="card dhead gr" style="--c:'+esc(t.color)+';--p:'+pc(di)+'"><small>DAY '+(di+1)+'・'+esc(d.label)+'</small><h2>'+esc(d.title)+'</h2><p class="muted">'+esc(d.memo)+'</p></div><ol class="tl">'+
       d.events.map(e=>'<li class="ev'+(e.must?' must':'')+'"><div class="t">'+esc(e.time)+'</div><div class="p"></div><div class="card c"><h3>'+esc(e.title)+'</h3>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+
       '<div class="chips"><span class="tag">'+esc(TAG[e.mode]||e.mode)+'</span>'+(e.must?'<span class="mustb">必去</span>':'')+(t.local?'<button class="evx" type="button" data-evx="'+d.events.indexOf(e)+'">刪除</button>':'')+(e.q?'<a class="map" href="'+mapUrl(t,e.q,di)+'" target="_blank" rel="noopener noreferrer">地圖 ↗</a>'+((d.map||t.map)==='google'?'<a class="map" href="'+dirUrl(e.q)+'" target="_blank" rel="noopener noreferrer">怎麼去 ↗</a>':''):'')+'</div></div></li>').join('')+'</ol>'+(t.local&&!d.events.length?'<p class="muted" style="margin:8px 4px">這天還沒有安排。</p>':'');
