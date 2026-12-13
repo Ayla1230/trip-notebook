@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="旅行手帳">
 <meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; worker-src 'self'; manifest-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
@@ -168,6 +170,20 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .rm .ed{border:0;background:var(--soft);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
 .kd{display:inline-block;font-size:11.5px;border-radius:999px;padding:0 8px;line-height:1.8;margin-right:4px;background:#EEE9DC;color:var(--ink)}
 .kd.flight{background:#DCE6F0}.kd.train,.kd.bus,.kd.ferry{background:#D5EDE3}.kd.confs{background:#F6D7DF}.kd.confe{background:#E6DDF3}
+.bk{padding:14px 16px;margin-top:10px;display:flex;gap:12px;align-items:flex-start}
+.bk .bi{font-size:22px;line-height:1.2;flex:none}
+.bk h3{font-size:17px;margin-bottom:2px}
+.bk p{margin:2px 0;font-size:13.5px;color:var(--ink2)}
+.bk .when{font-size:14px;color:var(--ink);font-weight:500}
+.bk .lks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.bk .lks a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--soft);border-radius:999px;padding:5px 12px}
+.bk .tm2{font-size:12.5px;color:#8A5A1E;background:#FBF0D9;border-radius:10px;padding:3px 8px;display:inline-block;margin-top:6px}
+.bk label.done{flex:none;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--ink2);gap:2px;margin-left:auto}
+.bk label.done input{width:24px;height:24px;accent-color:#3E8E63}
+.bk.ok{opacity:.62}.bk.ok h3{text-decoration:line-through}
+.safe{background:#EEF5EC;border-color:#CFE3CB}
+.safe li{margin:4px 0;font-size:13.5px}
+.safe ul{margin:6px 0 0;padding-left:18px}
 .kd.tbd{background:#FBE3B6}.kd.daily{background:#F8DCEB}
 .dly{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
 .dly:first-of-type{border-top:0}
@@ -375,6 +391,43 @@ const DAILY0=[{id:'d-shoot',time:'09:00',to:'18:00',title:'拍 setlog（每小�
 function daily(){let v=null;try{v=JSON.parse(ls.get('tn-daily')||'null')}catch(e){}return DAILY0.map(d=>Object.assign({},d,Array.isArray(v)?v.find(x=>x.id===d.id)||{}:{}))}
 function slots(d){if(!d.to)return[d.time];const z=n=>String(n).padStart(2,'0'),[h,m]=d.time.split(':').map(Number),e=d.to.split(':').map(Number),out=[];for(let x=h*60+m;x<=e[0]*60+e[1]&&out.length<24;x+=60)out.push(z(Math.floor(x/60))+':'+z(x%60));return out.length?out:[d.time]}
 function dailyExp(t){const out=[];daily().filter(d=>d.on&&d.time).forEach(d=>slots(d).forEach(tm=>t.days.forEach((_,i)=>out.push({id:d.id+'-'+tm+'-'+i,day:i,time:tm,kind:'daily',title:d.id==='d-shoot'?'拍 setlog':d.title,before:0,note:d.note}))));return out}
+const z2=n=>String(n).padStart(2,'0');
+function dOf(t,day){const st=startOf(t);if(!st)return null;const d=new Date(st+'T00:00:00');d.setDate(d.getDate()+day);return d}
+const ymd=d=>d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate());
+const WK='日一二三四五六';const mdw=d=>(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）';
+function bookList(t){if(t.book)return t.book;const n=t.days.length,c=(t.code||'').split('・')[0];if(!c||c==='TPE')return[{id:'s-1',kind:'stay',q:t.city||t.name,name:t.city||t.name,day:0,nights:Math.max(1,n-1),note:'',timing:'先訂可免費取消的房型'}];
+  return[{id:'f-out',kind:'flight',from:'TPE',fromName:'台北桃園',to:c,toName:t.city||c,day:0,note:'',timing:'出發前 2–4 個月比價'},{id:'f-back',kind:'flight',from:c,fromName:t.city||c,to:'TPE',toName:'台北桃園',day:n-1,note:'',timing:'跟去程一起比價'},{id:'s-1',kind:'stay',q:t.city||t.name,name:t.city||t.name,day:0,nights:Math.max(1,n-1),note:'',timing:'先訂可免費取消的房型'}]}
+function bookLinks(t,b){const u=encodeURIComponent;
+  if(b.kind==='flight'){const d=dOf(t,b.day),q='Flights from '+b.from+' to '+b.to+(d?' on '+ymd(d):'')+' one way';
+    return[['Google 機票','https://www.google.com/travel/flights?hl=zh-TW&q='+u(q)],['Skyscanner','https://www.skyscanner.com.tw/transport/flights/'+b.from.toLowerCase()+'/'+b.to.toLowerCase()+'/'+(d?String(d.getFullYear()).slice(2)+z2(d.getMonth()+1)+z2(d.getDate())+'/':'')]]}
+  const a=dOf(t,b.day),e=dOf(t,b.day+b.nights);
+  return[['Booking.com','https://www.booking.com/searchresults.zh-tw.html?ss='+u(b.q)+(a?'&checkin='+ymd(a)+'&checkout='+ymd(e):'')+'&group_adults=1&no_rooms=1&group_children=0'],
+    ['Agoda','https://www.agoda.com/zh-tw/search?textToSearch='+u(b.q)+(a?'&checkIn='+ymd(a)+'&los='+b.nights:'')+'&adults=1&rooms=1'],
+    ['Airbnb','https://www.airbnb.com.tw/s/'+u(b.q)+'/homes'+(a?'?checkin='+ymd(a)+'&checkout='+ymd(e)+'&adults=1':'?adults=1')]]}
+function bookPage(t){const st=startOf(t),key=id=>'tn-bk-'+t.id+'-'+id,lk=L=>'<div class="lks">'+L.map(([n,u])=>'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(n)+' ↗</a>').join('')+'</div>',
+    done=(k,on)=>'<label class="done"><input type="checkbox" data-bk="'+esc(k)+'"'+(on?' checked':'')+'>已訂</label>';
+  const B=bookList(t),fl=B.filter(b=>b.kind==='flight'),sy=B.filter(b=>b.kind==='stay'),tk=(t.tickets||[]).filter(x=>x.need==='先訂');
+  const rv=[];(t.lists||[]).filter(L=>/預約/.test(L.title)).forEach(L=>L.groups.forEach(g=>g.items.forEach(it=>{if(/預約|門票|訂位|時段|一日遊|下午茶/.test((g.name||'')+it.t+it.n)&&!/住宿|機票|高鐵|火車|巴士|保險|註冊/.test(it.t))rv.push([L,it,g.name||''])})));
+  let all=0,ok=0;const cnt=on=>{all++;if(on)ok++};
+  let h='';
+  h+='<p class="sec">✈️ 機票</p>'+fl.map(b=>{const on=ls.get(key(b.id))==='1';cnt(on);const d=dOf(t,b.day);
+    return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">✈️</span><div style="flex:1"><h3>'+esc(b.fromName+' → '+b.toName)+'</h3><p class="when">'+esc(d?mdw(d):b.day<0?'出發前一天':'DAY '+(b.day+1))+'・'+esc(b.from+' → '+b.to)+'</p>'+(b.note?'<p>'+esc(b.note)+'</p>':'')+'<span class="tm2">⏳ '+esc(b.timing)+'</span>'+lk(bookLinks(t,b))+'</div>'+done(key(b.id),on)+'</div>'}).join('');
+  h+='<p class="sec">🏨 住宿</p>'+sy.map(b=>{const on=ls.get(key(b.id))==='1';cnt(on);const a=dOf(t,b.day),e=dOf(t,b.day+b.nights);
+    return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">🏨</span><div style="flex:1"><h3>'+esc(b.name)+'</h3><p class="when">'+esc(a?mdw(a)+' – '+mdw(e):'DAY '+(b.day+1)+' 起')+'・'+b.nights+' 晚</p>'+(b.note?'<p>'+esc(b.note)+'</p>':'')+'<span class="tm2">⏳ '+esc(b.timing)+'</span>'+lk(bookLinks(t,b))+'</div>'+done(key(b.id),on)+'</div>'}).join('');
+  if(tk.length)h+='<p class="sec">🚆 交通（要先訂）</p>'+tk.map((x,i)=>{const k=key('t-'+x.when+'-'+x.route),on=ls.get(k)==='1';cnt(on);
+    return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">🚆</span><div style="flex:1"><h3>'+esc(x.route)+'</h3><p class="when">'+esc(x.when)+'・'+esc(x.how)+'</p>'+(x.tip?'<p>'+esc(x.tip)+'</p>':'')+(x.timing?'<span class="tm2">⏳ '+esc(x.timing)+'</span>':'')+lk(x.where||[])+'</div>'+done(k,on)+'</div>'}).join('');
+  if(rv.length)h+='<p class="sec">🍽️ 餐廳、門票、活動預約</p>'+rv.map(([L,it,gn])=>{const k='tn-ck-'+t.id+'-'+L.title+'-'+it.t,on=ls.get(k)==='1';cnt(on);
+    return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">🎟️</span><div style="flex:1"><h3>'+esc(it.t.replace(/^預約\s*/,''))+'</h3>'+(it.n||/門票|時段/.test(gn)?'<p>'+esc([/門票|時段/.test(gn)?'門票先訂時段':'',it.n].filter(Boolean).join('・'))+'</p>':'')+lk([['搜尋官網（不追蹤）','https://duckduckgo.com/?kl=tw-tzh&q='+encodeURIComponent(it.t.replace(/^預約\s*/,'')+' '+(t.city||'')+' 官網 預約')]])+'</div>'+done(k,on)+'</div>'}).join('');
+  const top='<div class="card st" style="margin-top:4px"><h2>預訂清單 <small class="muted" style="font-size:14px">已訂 '+ok+' / '+all+'</small></h2><p class="muted">'+(st?'連結會帶好日期和地點，打開就是搜尋結果；付款和個資你自己在官網填。':'先到「提醒」分頁填出發日，連結才會帶日期。')+' 想要我幫你找具體的航班、飯店或餐廳，跟 Claude 說「幫我找 ○○」。</p></div>'+
+    '<details class="card st safe"><summary><b style="font-weight:500">🔒 安全訂票：不被追蹤、保護卡號</b></summary><ul>'+
+    '<li>這裡的連結都沒有追蹤碼或推薦碼，對方網站也不會知道你是從這個 App 點過去的。</li>'+
+    '<li>比價用 Safari 的<b>無痕分頁</b>：關掉就清掉 Cookie，網站比較難記住你搜過什麼。</li>'+
+    '<li>Safari 設定（iOS 18 在 設定 → App → Safari）：開「防止跨網站追蹤」、「隱藏 IP 位址」選防追蹤程式和網站；進階 →「進階追蹤和指紋保護」選所有瀏覽。</li>'+
+    '<li>付款優先用 <b>Apple Pay</b>，商家拿不到真正的卡號；不要勾「儲存卡片」。</li>'+
+    '<li>只在航空公司、飯店官網或大平台付款，付款前看網址列的網域對不對。</li>'+
+    '<li>有 iCloud+ 的話，Email 用「隱藏我的電子郵件」，少收廣告和外洩風險。</li>'+
+    '<li>訂位代號、護照號碼、卡號<b>不要打進這個 App</b>；這裡只記「已訂」和名字、時間。</li></ul></details>';
+  return top+h}
 function remTitle(r){return(r.tbd&&r.time?'（預計）':'')+r.title}
 const REPO='Ayla1230/trip-notebook';
 let COUNTRIES=[];
@@ -434,7 +487,7 @@ function visaItem(c){return'<div class="vi"><b>'+esc(c.flag)+' '+esc(c.name)+'</
 function visaCard(t){const L=(t.countries||[]).map(cty).filter(Boolean);if(!L.length)return'';const sch=L.filter(c=>/申根/.test(c.stay));
   let items=L;if(sch.length>1){items=L.filter(c=>!/申根/.test(c.stay)).concat([Object.assign({},sch[0],{name:sch.map(c=>c.name).join('、')})])}
   return'<div class="card vz"><h3>簽證<a href="#visa">全部國家 ›</a></h3>'+items.map(visaItem).join('')+
-   (visaStale()?'<p class="vwarn">簽證資料已經超過一年（'+esc(DATA.countries.checked)+'），跟 Claude 說「更新簽證」。</p>':'<p class="muted" style="margin-top:8px">資料：外交部領事事務局 '+esc(DATA.countries.checked)+' 版。出發前再到 <a class="map" href="'+esc(DATA.countries.url)+'" target="_blank" rel="noopener">領事局網站 ↗</a> 確認。</p>')+'</div>'}
+   (visaStale()?'<p class="vwarn">簽證資料已經超過一年（'+esc(DATA.countries.checked)+'），跟 Claude 說「更新簽證」。</p>':'<p class="muted" style="margin-top:8px">資料：外交部領事事務局 '+esc(DATA.countries.checked)+' 版。出發前再到 <a class="map" href="'+esc(DATA.countries.url)+'" target="_blank" rel="noopener noreferrer">領事局網站 ↗</a> 確認。</p>')+'</div>'}
 function visaPage(){const L=DATA.countries?DATA.countries.list:[];let q='',k='all';
   const draw=()=>{const f=L.filter(c=>(k==='all'||c.kinds.indexOf(k)>=0)&&(!q||c.name.indexOf(q)>=0||c.region.indexOf(q)>=0));
     $('#vl').innerHTML=f.map(c=>'<details class="card"><summary><span>'+esc(c.flag)+' '+esc(c.name)+'</span>'+'<span class="vk '+esc(c.kinds[0])+'" style="margin:0">'+esc(VK[c.kinds[0]]||'')+'</span><small>'+esc(c.stay.length>12?c.stay.slice(0,12)+'…':c.stay)+'</small></summary>'+visaItem(c)+'</details>').join('')||'<p class="muted">找不到。</p>';$('#vn').textContent=f.length+' 個'};
@@ -476,7 +529,7 @@ function settings(){
    '<p class="err" id="bioerr" aria-live="polite"></p><p class="muted" style="margin:4px 0 12px">行程資料用帳號＋密碼加密（AES-256、PBKDF2 60 萬次），密碼不存在網站上。</p><button class="btn" id="lockbtn" type="button">鎖上並登出</button></div>'+
    '<div class="card st"><h2>簽證</h2><p class="muted" style="margin-bottom:10px">'+(DATA.countries?DATA.countries.list.length-1+' 個國家和地區，外交部領事事務局 '+esc(DATA.countries.checked)+' 版'+(visaStale()?'，已經超過一年，跟 Claude 說「更新簽證」':''):'')+'</p><a class="btn ghost" href="#visa" style="display:inline-block;text-decoration:none">查簽證</a></div>'+
    '<div class="card st"><h2>同步給 Claude</h2><p class="muted" style="margin-bottom:10px">在 App 裡新增的旅程和「請 Claude 幫忙改」會加密後上傳到你的 trip-notebook，跟 Claude 說「同步」就會整理進行程；Claude 改好後，App 重新打開就會更新。</p>'+
-     (ls.get('tn-gh')?'<div class="rowi"><span>GitHub 權杖</span><small>已設定</small></div>':'<p style="font-size:14px;margin:0 0 8px">第一次要設定 GitHub 權杖：<br>1. 打開 <a class="map" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub 建立權杖 ↗</a><br>2. Repository access 選 Only select repositories → trip-notebook<br>3. Permissions → Contents 選 Read and write<br>4. 按 Generate，複製權杖貼在下面</p>')+
+     (ls.get('tn-gh')?'<div class="rowi"><span>GitHub 權杖</span><small>已設定</small></div>':'<p style="font-size:14px;margin:0 0 8px">第一次要設定 GitHub 權杖：<br>1. 打開 <a class="map" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 建立權杖 ↗</a><br>2. Repository access 選 Only select repositories → trip-notebook<br>3. Permissions → Contents 選 Read and write<br>4. 按 Generate，複製權杖貼在下面</p>')+
      '<form id="ghf" style="display:flex;flex-direction:column;gap:8px"><input id="ghtok" type="password" autocomplete="off" placeholder="'+(ls.get('tn-gh')?'要換權杖再貼新的':'github_pat_…')+'" style="font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;width:100%"><div style="display:flex;flex-wrap:wrap;gap:8px"><button class="btn" type="submit">儲存並測試</button>'+(ls.get('tn-gh')?'<button class="btn ghost" type="button" id="ghnow">現在上傳</button><button class="btn warn" type="button" id="ghdel">移除權杖</button>':'')+'</div></form>'+
      '<p class="muted" id="ghm" style="margin-top:8px">待上傳 '+outbox().length+' 筆'+(ls.get('tn-syncerr')?'・'+esc(ls.get('tn-syncerr')):'')+'</p><p class="muted" style="margin-top:4px">權杖只存在這支手機，只能寫入 trip-notebook。</p></div>'+
    '<div class="card st"><h2>這支手機的資料</h2><p class="muted" style="margin-bottom:12px">清單打勾、記帳和匯率共 '+used+' 筆，只存在這支手機。</p><button class="btn warn" id="wipe" type="button">清除清單和記帳</button></div>'+
@@ -510,12 +563,12 @@ function tripHome(t){
   let h='<div class="card hero2">'+(DATA.hero?'<img src="'+esc(DATA.hero)+'" alt="">':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
     (d!=null?'<div class="cnt">'+(d>0?'<b>'+d+'</b><span>天後出發</span>':d>-t.days.length?'<b>DAY '+(1-d)+'</b><span>旅行中</span>':'<span>已結束</span>')+'</div>':'')+
     '<div class="clocks"><div class="clk"><small>台北</small><b data-tz="Asia/Taipei"></b><span data-tzd="Asia/Taipei"></span><span>出發地・UTC+8</span></div><div class="clk"><small>'+esc(t.here||t.city)+'</small><b data-tz="'+esc(t.tz)+'"></b><span data-tzd="'+esc(t.tz)+'"></span><span>'+esc(t.tzNote||'')+'</span></div></div>'+
-    '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
+    '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener noreferrer">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
   {const n=nextRem(t),c=rems(t).length;h+='<a class="card nextr" href="#t/'+t.id+'/alerts/0"><span class="bell">⏰</span><div>'+(n?'<small>下一個提醒・'+esc(KIND[n.r.kind]||'')+'・'+esc(dayName(t,n.r.day))+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b>':'<small>時間提醒</small><b>'+c+' 個提醒：車次、登機、研討會</b>')+'</div>'+(n?'<span class="left">'+leftTxt(n.at-Date.now())+'</span>':'<span class="left">›</span>')+'</a>'}
   h+=visaCard(t);
   if(t.mini)h+='<div class="mini2">'+t.mini.map(m=>'<div class="card"><h3><i style="background:'+esc(m[1])+'">'+esc(m[0])+'</i>'+esc(m[2])+'</h3>'+m[3].map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>').join('')+'</div>';
   const est=t.estimate?'預估 NT$ '+fmt(t.estimate.rows.reduce((x,r)=>x+r.lo,0))+' 起':'記下每一筆花費';
-  const J=[['days','行程',t.days.length+' 天時間軸'],['places',t.placesTitle,t.places.length+' 個地方']].concat(t.foods?[['food','必吃',t.foods.length+' 樣在地美食']]:[],[['go','交通住宿','航班・住宿・車票'],['lists','清單','待辦・出發前・行李'],['alerts','提醒','車次・登機・研討會'],['money','記帳',est]]);
+  const J=[['days','行程',t.days.length+' 天時間軸'],['places',t.placesTitle,t.places.length+' 個地方']].concat(t.foods?[['food','必吃',t.foods.length+' 樣在地美食']]:[],[['go','交通住宿','航班・住宿・車票'],['book','預訂','機票・住宿・餐廳預約'],['lists','清單','待辦・出發前・行李'],['alerts','提醒','車次・登機・研討會'],['money','記帳',est]]);
   h+='<div class="jump2">'+J.map(j=>'<a class="card" href="#t/'+t.id+'/'+j[0]+'/0"><b>'+esc(j[1])+'</b><span>'+esc(j[2])+'</span></a>').join('')+'</div>';
   if(t.notes)h+='<div class="card notes"><h3>要記得</h3><ul>'+t.notes.map(n=>'<li>'+esc(n)+'</li>').join('')+'</ul></div>';
   if(t.local)h+='<div class="card ask"><h3>手機新增的旅程</h3><p class="muted" style="margin:6px 0 10px">'+syncState(t)+'　'+(t.wish?'想做的事：'+esc(t.wish):'到「行程」可以自己加每天要做的事。')+'</p><a class="btn ghost" href="#edit/'+esc(t.id)+'" style="display:inline-block;text-decoration:none">編輯旅程</a></div>';
@@ -523,7 +576,7 @@ function tripHome(t){
   return h;
 }
 function trip(t,tab,di){
-  const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['alerts','提醒'],['lists','清單'],['money','記帳']]);
+  const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂'],['alerts','提醒'],['lists','清單'],['money','記帳']]);
   let h=top(t.name,1,t.color)+'<nav class="tabs">'+tabs.map(([k,n])=>'<a class="tab" href="#t/'+t.id+'/'+k+'/'+di+'" aria-current="'+(k===tab)+'">'+esc(n)+'</a>').join('')+'</nav>';
   if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
@@ -534,7 +587,7 @@ function trip(t,tab,di){
     const dr=rems(t).filter(r=>r.day===di||(di===0&&r.day<0));if(dr.length)h+='<div class="rmbar">'+dr.map(r=>'<a href="#t/'+t.id+'/alerts/0">⏰ <b>'+esc(r.time||'時間待填')+'</b>'+esc(remTitle(r))+(r.day<0?'（前一天）':'')+'</a>').join('')+'</div>';
     h+='<div class="card dhead gr" style="--c:'+esc(t.color)+';--p:'+pc(di)+'"><small>DAY '+(di+1)+'・'+esc(d.label)+'</small><h2>'+esc(d.title)+'</h2><p class="muted">'+esc(d.memo)+'</p></div><ol class="tl">'+
       d.events.map(e=>'<li class="ev'+(e.must?' must':'')+'"><div class="t">'+esc(e.time)+'</div><div class="p"></div><div class="card c"><h3>'+esc(e.title)+'</h3>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+
-      '<div class="chips"><span class="tag">'+esc(TAG[e.mode]||e.mode)+'</span>'+(e.must?'<span class="mustb">必去</span>':'')+(t.local?'<button class="evx" type="button" data-evx="'+d.events.indexOf(e)+'">刪除</button>':'')+(e.q?'<a class="map" href="'+mapUrl(t,e.q,di)+'" target="_blank" rel="noopener">地圖 ↗</a>'+((d.map||t.map)==='google'?'<a class="map" href="'+dirUrl(e.q)+'" target="_blank" rel="noopener">怎麼去 ↗</a>':''):'')+'</div></div></li>').join('')+'</ol>'+(t.local&&!d.events.length?'<p class="muted" style="margin:8px 4px">這天還沒有安排。</p>':'');
+      '<div class="chips"><span class="tag">'+esc(TAG[e.mode]||e.mode)+'</span>'+(e.must?'<span class="mustb">必去</span>':'')+(t.local?'<button class="evx" type="button" data-evx="'+d.events.indexOf(e)+'">刪除</button>':'')+(e.q?'<a class="map" href="'+mapUrl(t,e.q,di)+'" target="_blank" rel="noopener noreferrer">地圖 ↗</a>'+((d.map||t.map)==='google'?'<a class="map" href="'+dirUrl(e.q)+'" target="_blank" rel="noopener noreferrer">怎麼去 ↗</a>':''):'')+'</div></div></li>').join('')+'</ol>'+(t.local&&!d.events.length?'<p class="muted" style="margin:8px 4px">這天還沒有安排。</p>':'');
     if(t.local){h+='<form class="card addev" id="aev"><b style="font-family:var(--round);font-weight:400;font-size:17px">＋ 新增這天的行程</b><div class="row2"><label>時間<input id="a_time" maxlength="10" placeholder="10:00"></label><label>交通<select id="a_mode">'+Object.keys(TAG).map(k=>'<option value="'+k+'"'+(k==='walk'?' selected':'')+'>'+TAG[k]+'</option>').join('')+'</select></label></div>'+
       '<label>要做什麼<input id="a_title" maxlength="40" required placeholder="例：大阪城"></label><label>地點（地圖搜尋用，可空著）<input id="a_q" maxlength="80" placeholder="例：大阪城天守閣"></label><label>備註<input id="a_note" maxlength="100"></label><button class="btn" type="submit">加進去</button></form>'+
       '<form class="card addev" id="dtf"><label>這天的主題<input id="d_title" maxlength="30" value="'+esc(d.title)+'"></label><button class="btn ghost" type="submit">儲存主題</button></form>';
@@ -547,12 +600,16 @@ function trip(t,tab,di){
   }else if(tab==='places'){
     const g={};t.places.forEach(p=>(g[p.day]=g[p.day]||[]).push(p));if(!t.places.length)h+='<p class="muted" style="margin:8px 4px">還沒有地點。'+(t.local?'可以在首頁「請 Claude 幫忙改」寫下想去的地方。':'')+'</p>';
     Object.keys(g).map(Number).sort((a,b)=>(a<0?99:a)-(b<0?99:b)).forEach(k=>{
-      h+='<p class="sec">'+(k<0?'空檔再去':'DAY '+(k+1)+'　'+esc(t.days[k].title))+'</p>'+g[k].map(p=>'<div class="card item"><span class="k">'+esc(p.kind)+'</span><h3>'+esc(p.name)+'</h3>'+(p.note?'<p>'+esc(p.note)+'</p>':'')+(p.q?'<a class="map" href="'+mapUrl(t,p.q,p.day<0?null:p.day)+'" target="_blank" rel="noopener">地圖 ↗</a>':'')+'</div>').join('')});
+      h+='<p class="sec">'+(k<0?'空檔再去':'DAY '+(k+1)+'　'+esc(t.days[k].title))+'</p>'+g[k].map(p=>'<div class="card item"><span class="k">'+esc(p.kind)+'</span><h3>'+esc(p.name)+'</h3>'+(p.note?'<p>'+esc(p.note)+'</p>':'')+(p.q?'<a class="map" href="'+mapUrl(t,p.q,p.day<0?null:p.day)+'" target="_blank" rel="noopener noreferrer">地圖 ↗</a>':'')+'</div>').join('')});
   }else if(tab==='food'&&t.foods){
     let cur='';t.foods.forEach(f=>{if(f.city!==cur){h+='<p class="sec">'+esc(f.city)+'</p>';cur=f.city}
-      h+='<div class="card item"><h3>'+esc(f.name)+'</h3><p>'+esc(f.what)+'</p><p style="color:var(--ink)">去哪吃：'+esc(f.where)+'</p>'+(f.q?'<a class="map" href="'+mapUrl(t,f.q)+'" target="_blank" rel="noopener">地圖 ↗</a>':'')+'</div>'});
+      h+='<div class="card item"><h3>'+esc(f.name)+'</h3><p>'+esc(f.what)+'</p><p style="color:var(--ink)">去哪吃：'+esc(f.where)+'</p>'+(f.q?'<a class="map" href="'+mapUrl(t,f.q)+'" target="_blank" rel="noopener noreferrer">地圖 ↗</a>':'')+'</div>'});
+  }else if(tab==='book'){
+    h+=bookPage(t);app.innerHTML=h;tick();
+    app.querySelectorAll('[data-bk]').forEach(x=>x.onchange=()=>{x.checked?ls.set(x.dataset.bk,'1'):ls.del(x.dataset.bk);route(true)});
+    return;
   }else if(tab==='go'){
-    h+=visaCard(t)+(t.cash?'<details class="card tr cashc" open><summary>'+esc(t.cash.title)+'</summary>'+t.cash.items.map(it=>'<div class="tri"><b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>').join('')+'</details>':'')+(t.tickets?'<p class="sec">車票怎麼買</p><p class="muted">標「先訂」的要事先上網買；「現場買」的到了再買就好</p>'+t.tickets.map(k=>'<div class="card item tk"><div class="tkh"><span class="k">'+esc(k.when)+'</span><span class="need'+(k.need==='先訂'?' pre':'')+'">'+esc(k.need)+'</span></div><h3>'+esc(k.route)+'</h3><p>'+esc(k.how)+'</p><dl><dt>去哪買</dt><dd>'+k.where.map(w=>/^https:\/\//.test(w[1])?'<a class="map" href="'+esc(w[1])+'" target="_blank" rel="noopener">'+esc(w[0])+' ↗</a>':esc(w[0])).join('　')+'</dd>'+(k.pay?'<dt>怎麼付</dt><dd>'+esc(k.pay)+'</dd>':'')+'<dt>什麼時候</dt><dd>'+esc(k.timing)+'</dd>'+(k.tip?'<dt>小提醒</dt><dd>'+esc(k.tip)+'</dd>':'')+'</dl></div>').join(''):'')+(t.transit?'<p class="sec">怎麼移動</p>'+t.transit.map((g,i)=>'<details class="card tr"'+(i===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(it=>'<div class="tri"><b>'+esc(it.t)+'</b>'+(it.n?'<p>'+esc(it.n)+'</p>':'')+'</div>').join('')+'</details>').join('')+(t.map==='naver'?'<p class="muted" style="margin-top:8px">行程裡的「地圖」會打開 Naver Map，進去後按「路線」就能查怎麼搭。</p>':'<p class="muted" style="margin-top:8px">行程裡每個地點的「怎麼去」會用 Google Maps 從你現在的位置查大眾運輸路線。</p>'):'')+'<p class="sec">航班</p>'+t.flights.map(f=>'<div class="card item"><span class="k">'+esc(f.when)+'</span><h3>'+esc(f.from)+' → '+esc(f.to)+'</h3><p>'+esc(f.note)+'</p></div>').join('')+
+    h+=visaCard(t)+(t.cash?'<details class="card tr cashc" open><summary>'+esc(t.cash.title)+'</summary>'+t.cash.items.map(it=>'<div class="tri"><b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>').join('')+'</details>':'')+(t.tickets?'<p class="sec">車票怎麼買</p><p class="muted">標「先訂」的要事先上網買；「現場買」的到了再買就好</p>'+t.tickets.map(k=>'<div class="card item tk"><div class="tkh"><span class="k">'+esc(k.when)+'</span><span class="need'+(k.need==='先訂'?' pre':'')+'">'+esc(k.need)+'</span></div><h3>'+esc(k.route)+'</h3><p>'+esc(k.how)+'</p><dl><dt>去哪買</dt><dd>'+k.where.map(w=>/^https:\/\//.test(w[1])?'<a class="map" href="'+esc(w[1])+'" target="_blank" rel="noopener noreferrer">'+esc(w[0])+' ↗</a>':esc(w[0])).join('　')+'</dd>'+(k.pay?'<dt>怎麼付</dt><dd>'+esc(k.pay)+'</dd>':'')+'<dt>什麼時候</dt><dd>'+esc(k.timing)+'</dd>'+(k.tip?'<dt>小提醒</dt><dd>'+esc(k.tip)+'</dd>':'')+'</dl></div>').join(''):'')+(t.transit?'<p class="sec">怎麼移動</p>'+t.transit.map((g,i)=>'<details class="card tr"'+(i===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(it=>'<div class="tri"><b>'+esc(it.t)+'</b>'+(it.n?'<p>'+esc(it.n)+'</p>':'')+'</div>').join('')+'</details>').join('')+(t.map==='naver'?'<p class="muted" style="margin-top:8px">行程裡的「地圖」會打開 Naver Map，進去後按「路線」就能查怎麼搭。</p>':'<p class="muted" style="margin-top:8px">行程裡每個地點的「怎麼去」會用 Google Maps 從你現在的位置查大眾運輸路線。</p>'):'')+'<p class="sec">航班</p>'+t.flights.map(f=>'<div class="card item"><span class="k">'+esc(f.when)+'</span><h3>'+esc(f.from)+' → '+esc(f.to)+'</h3><p>'+esc(f.note)+'</p></div>').join('')+
        '<p class="sec">住宿</p>'+t.stays.map(s=>'<div class="card item"><span class="k">'+esc(s.when)+'</span><h3>'+esc(s.name)+'</h3><p>'+esc(s.note)+'</p></div>').join('');
   }else if(tab==='alerts'){
     const L=rems(t),st=startOf(t);
@@ -561,7 +618,7 @@ function trip(t,tab,di){
       '<div class="card st"><h2>每天提醒</h2><p class="muted" style="margin-bottom:6px">旅程的每一天都會提醒，當地時間。所有旅程共用這個設定。</p>'+daily().map(d=>{
         return'<div class="dly"><input type="checkbox" data-don="'+d.id+'"'+(d.on?' checked':'')+' aria-label="開關：'+esc(d.title)+'"><div style="flex:1"><b>'+esc(d.title)+'</b><small>'+esc(d.note)+'</small></div>'+(d.to?'':'<input type="time" data-dt="'+d.id+'" value="'+esc(d.time)+'" aria-label="'+esc(d.title)+' 時間">')+'</div>'+
         (d.to?'<div class="dlk dlr"><label>從<input type="time" data-dt="'+d.id+'" value="'+esc(d.time)+'"></label><label>到<input type="time" data-dto="'+d.id+'" value="'+esc(d.to)+'"></label><small>一天 '+slots(d).length+' 次</small></div>':'')+
-        '<div class="dlk">'+(d.id==='d-ig'?'<a class="map" href="https://www.instagram.com/" target="_blank" rel="noopener">打開 IG ↗</a>':'')+'</div>'}).join('')+'</div>'+
+        '<div class="dlk">'+(d.id==='d-ig'?'<a class="map" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer">打開 IG ↗</a>':'')+'</div>'}).join('')+'</div>'+
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px"><p class="sec" style="margin:0">全部提醒</p><button class="btn ghost" id="radd" type="button" style="padding:6px 14px;font-size:14px">＋ 新增</button></div><div id="redit"></div>';
     let cur=null;L.forEach(r=>{if(r.day!==cur){cur=r.day;h+='<p class="muted" style="margin:14px 2px 0">'+esc(dayName(t,r.day))+'</p>'}
       const at=remAt(t,r);h+='<div class="card rm"><div class="tm">'+esc(r.time||'--:--')+'<small>'+(r.tz&&r.tz!==t.tz?'台北時間':'當地時間')+'</small></div><div><span class="kd '+esc(r.kind)+'">'+esc(KIND[r.kind]||'提醒')+'</span>'+(!r.time?'<span class="kd tbd">時間待填</span>':r.tbd?'<span class="kd tbd">預計</span>':'')+'<h3>'+esc(r.title)+'</h3><p>提前 '+(+r.before||0)+' 分鐘提醒'+(at&&at>Date.now()?'・'+leftTxt(at-Date.now()):'')+'</p>'+(r.note?'<p>'+esc(r.note)+'</p>':'')+'</div><button class="ed" data-ed="'+esc(r.id)+'" type="button">改</button></div>'});
@@ -611,7 +668,7 @@ function trip(t,tab,di){
   app.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ls.set(x.dataset.k,x.checked?'1':'0');route(true)});
 }
 function route(keep){
-  const y=scrollY,m=location.hash.match(/^#t\/([a-z0-9-]+)\/(home|days|places|food|go|alerts|lists|money)\/(\d+)$/);const t=m&&DATA.trips.find(x=>x.id===m[1]);
+  const y=scrollY,m=location.hash.match(/^#t\/([a-z0-9-]+)\/(home|days|places|food|go|book|alerts|lists|money)\/(\d+)$/);const t=m&&DATA.trips.find(x=>x.id===m[1]);
   const em=location.hash.match(/^#edit\/([a-z0-9-]+)$/),et=em&&DATA.trips.find(x=>x.id===em[1]&&x.local);
   if(t)trip(t,m[2],Math.min(+m[3],t.days.length-1));else if(location.hash==='#settings')settings();else if(location.hash==='#new')tripForm(null);else if(location.hash==='#visa')visaPage();else if(et)tripForm(et);else home();
   scrollTo(0,keep?y:0);

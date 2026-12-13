@@ -1,4 +1,4 @@
-const V='tn-mxly7rn5';
+const V='tn-mxlygon1';
 const SHELL=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png','data.enc'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
