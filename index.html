@@ -206,6 +206,7 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .bk .when{font-size:14px;color:var(--ink);font-weight:500}
 .bk .lks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .bk .lks a{font-size:13.5px;text-decoration:none;color:var(--ink);background:var(--soft);border-radius:999px;padding:5px 12px}
+.bk .stp{font-size:12.5px;color:#2E5A73;background:#E3F0F7;border-radius:10px;padding:3px 8px;display:inline-block;margin:6px 6px 0 0}
 .bk .tm2{font-size:12.5px;color:#8A5A1E;background:#FBF0D9;border-radius:10px;padding:3px 8px;display:inline-block;margin-top:6px}
 .bk label.done{flex:none;display:flex;flex-direction:column;align-items:center;font-size:11.5px;color:var(--ink2);gap:2px;margin-left:auto}
 .bk label.done input{width:24px;height:24px;accent-color:#3E8E63}
@@ -504,9 +505,11 @@ const ymd=d=>d.getFullYear()+'-'+z2(d.getMonth()+1)+'-'+z2(d.getDate());
 const WK='日一二三四五六';const mdw=d=>(d.getMonth()+1)+'/'+d.getDate()+'（'+WK[d.getDay()]+'）';
 function bookList(t){if(t.book)return t.book;const n=t.days.length,c=(t.code||'').split('・')[0];if(!c||c==='TPE')return[{id:'s-1',kind:'stay',q:t.city||t.name,name:t.city||t.name,day:0,nights:Math.max(1,n-1),note:'',timing:'先訂可免費取消的房型'}];
   return[{id:'f-out',kind:'flight',from:'TPE',fromName:'台北桃園',to:c,toName:t.city||c,day:0,note:'',timing:'出發前 2–4 個月比價'},{id:'f-back',kind:'flight',from:c,fromName:t.city||c,to:'TPE',toName:'台北桃園',day:n-1,note:'',timing:'跟去程一起比價'},{id:'s-1',kind:'stay',q:t.city||t.name,name:t.city||t.name,day:0,nights:Math.max(1,n-1),note:'',timing:'先訂可免費取消的房型'}]}
+const NEAR_CUR=['TWD','JPY','KRW','HKD','MOP','CNY','PHP'];
+function maxStops(t){return(t.cur||[]).length&&(t.cur||[]).every(c=>NEAR_CUR.includes(c))?0:1}
 function bookLinks(t,b){const u=encodeURIComponent;
-  if(b.kind==='flight'){const d=dOf(t,b.day),q='Flights from '+b.from+' to '+b.to+(d?' on '+ymd(d):'')+' one way';
-    return[['Google 機票','https://www.google.com/travel/flights?hl=zh-TW&q='+u(q)],['Skyscanner','https://www.skyscanner.com.tw/transport/flights/'+b.from.toLowerCase()+'/'+b.to.toLowerCase()+'/'+(d?String(d.getFullYear()).slice(2)+z2(d.getMonth()+1)+z2(d.getDate())+'/':'')]]}
+  if(b.kind==='flight'){const d=dOf(t,b.day),ms=maxStops(t),q=(ms?'Flights':'Nonstop flights')+' from '+b.from+' to '+b.to+(d?' on '+ymd(d):'')+' one way'+(ms?' 1 stop or fewer':'');
+    return[['Google 機票','https://www.google.com/travel/flights?hl=zh-TW&q='+u(q)],['Skyscanner','https://www.skyscanner.com.tw/transport/flights/'+b.from.toLowerCase()+'/'+b.to.toLowerCase()+'/'+(d?String(d.getFullYear()).slice(2)+z2(d.getMonth()+1)+z2(d.getDate())+'/':'')+'?stops='+(ms?'!twoPlusStops':'!oneStop,!twoPlusStops')]]}
   const a=dOf(t,b.day),e=dOf(t,b.day+b.nights);
   return[['Booking.com','https://www.booking.com/searchresults.zh-tw.html?ss='+u(b.q)+(a?'&checkin='+ymd(a)+'&checkout='+ymd(e):'')+'&group_adults=1&no_rooms=1&group_children=0'],
     ['Agoda','https://www.agoda.com/zh-tw/search?textToSearch='+u(b.q)+(a?'&checkIn='+ymd(a)+'&los='+b.nights:'')+'&adults=1&rooms=1'],
@@ -518,7 +521,7 @@ function bookPage(t){const st=startOf(t),key=id=>'tn-bk-'+t.id+'-'+id,lk=L=>'<di
   let all=0,ok=0;const cnt=on=>{all++;if(on)ok++};
   let h='';
   h+='<p class="sec">✈️ 機票</p>'+fl.map(b=>{const on=ls.get(key(b.id))==='1';cnt(on);const d=dOf(t,b.day);
-    return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">✈️</span><div style="flex:1"><h3>'+esc(b.fromName+' → '+b.toName)+'</h3><p class="when">'+esc(d?mdw(d):b.day<0?'出發前一天':'DAY '+(b.day+1))+'・'+esc(b.from+' → '+b.to)+'</p>'+(b.note?'<p>'+esc(b.note)+'</p>':'')+'<span class="tm2">⏳ '+esc(b.timing)+'</span>'+lk(bookLinks(t,b))+'</div>'+done(key(b.id),on)+'</div>'}).join('');
+    return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">✈️</span><div style="flex:1"><h3>'+esc(b.fromName+' → '+b.toName)+'</h3><p class="when">'+esc(d?mdw(d):b.day<0?'出發前一天':'DAY '+(b.day+1))+'・'+esc(b.from+' → '+b.to)+'</p>'+(b.note?'<p>'+esc(b.note)+'</p>':'')+'<span class="stp">'+(maxStops(t)?'✈️ 最多轉機一次':'✈️ 只看直飛')+'</span><span class="tm2">⏳ '+esc(b.timing)+'</span>'+lk(bookLinks(t,b))+'</div>'+done(key(b.id),on)+'</div>'}).join('');
   h+='<p class="sec">🏨 住宿</p>'+sy.map(b=>{const on=ls.get(key(b.id))==='1';cnt(on);const a=dOf(t,b.day),e=dOf(t,b.day+b.nights);
     return'<div class="card bk'+(on?' ok':'')+'"><span class="bi">🏨</span><div style="flex:1"><h3>'+esc(b.name)+'</h3><p class="when">'+esc(a?mdw(a)+' – '+mdw(e):'DAY '+(b.day+1)+' 起')+'・'+b.nights+' 晚</p>'+(b.note?'<p>'+esc(b.note)+'</p>':'')+'<span class="tm2">⏳ '+esc(b.timing)+'</span>'+lk(bookLinks(t,b))+'</div>'+done(key(b.id),on)+'</div>'}).join('');
   if(tk.length)h+='<p class="sec">🚆 交通（要先訂）</p>'+tk.map((x,i)=>{const k=key('t-'+x.when+'-'+x.route),on=ls.get(k)==='1';cnt(on);
@@ -729,7 +732,7 @@ function askPrompt(t,q,c){const di=tripNow(t),d=di!=null?t.days[di]:null;
   return['我正在用旅行手帳，這趟是「'+t.name+'」（'+t.dates+'，'+(t.city||'')+'）。',
     d?'今天是 DAY '+(di+1)+'（'+d.label+'）：'+d.title+'。今天的行程：'+(d.events||[]).map(e=>(e.time?e.time+' ':'')+e.title).join('、')+'。':'',
     c?'我現在的位置：緯度 '+c.latitude.toFixed(5)+'、經度 '+c.longitude.toFixed(5)+'（誤差約 '+Math.round(c.accuracy)+' 公尺）。':'',
-    '關於我：台灣的大學生、預算有限、喜歡歌劇；這趟每天晚上 6 點前回住處。',
+    '關於我：台灣的大學生、預算有限、喜歡歌劇；這趟每天晚上 6 點前回住處。'+(maxStops(t)?'找機票時最多只接受轉機一次。':'找機票時只要直飛。'),
     '問題：'+q,'請用繁體中文回答，推薦具體的店名或地點、大概價格、走路或搭車多久，附 Google Maps 可以搜尋的名稱。'].filter(Boolean).join('\n')}
 document.addEventListener('click',async ev=>{const a=ev.target.closest('[data-aq],#aqgo,[data-near]');if(!a)return;const m=location.hash.match(/^#t\/([a-z0-9-]+)\//),t=m&&DATA&&DATA.trips.find(x=>x.id===m[1]);if(!t)return;
   if(a.dataset.aq){$('#aqt').value=a.dataset.aq;$('#aqt').focus();return}
