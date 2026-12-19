@@ -32,7 +32,7 @@ button,input,select{font:inherit}
 .btn.ghost{background:var(--soft);color:var(--ink)}
 .btn:focus-visible,a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 /* lock */
-.lock{min-height:90vh;display:flex;flex-direction:column;justify-content:center;gap:18px;max-width:380px;margin:0 auto}
+.lock{display:flex;flex-direction:column;justify-content:flex-start;gap:18px;max-width:380px;margin:0 auto;padding-top:max(6vh,24px)}
 .lock img{width:150px;height:150px;border-radius:28px;align-self:center;box-shadow:0 6px 18px rgba(120,80,50,.18)}
 .lock h1{font-size:34px;text-align:center}
 .lock form{padding:18px;display:flex;flex-direction:column;gap:12px}
@@ -485,6 +485,10 @@ if(bioGet()){$('#biobtn').hidden=false;$('#remwrap').hidden=true;$('#remember').
     let key=null;try{key=await bioUnlock();DATA=await decryptWith(key);KEY=key;start()}
     catch(x){btn.disabled=false;if(key&&x&&x.name==='OperationError'){try{ls.set('tn-oldkey',b64e(await crypto.subtle.exportKey('raw',key)))}catch(e){}ls.del('tn-bio');$('#biobtn').hidden=true;$('#remwrap').hidden=false;err.textContent='App 更新了加密方式，這次請用密碼解鎖，之後到「設定」重新開啟 Face ID。';return}
       err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':x&&x.name==='NotAllowedError'?'已取消。再按一次，或用密碼解鎖。':'Face ID 解鎖失敗，請用密碼解鎖。'}}}
+// iPhone: the first tap on the button while the keyboard is open only closes the keyboard (the page jumps). Submit on touchend instead.
+$('#unlock').addEventListener('touchend',ev=>{ev.preventDefault();if($('#unlock').disabled)return;if(document.activeElement)document.activeElement.blur();const f=$('#lockform');if(f.requestSubmit)f.requestSubmit();else if(f.reportValidity())f.dispatchEvent(new Event('submit',{cancelable:true}))},{passive:false});
+// fetch the encrypted files while the user is typing
+if(!ls.get('tn-key'))setTimeout(()=>{loadEnc().catch(()=>{});loadKeyFile().catch(()=>{})},0);
 $('#lockform').addEventListener('submit',async ev=>{
   ev.preventDefault();const err=$('#err'),btn=$('#unlock');err.textContent='';btn.disabled=true;btn.textContent='解鎖中…';
   try{await loadEnc();const sec=$('#acct').value.trim().toLowerCase()+'\n'+$('#pw').value,raw=await unwrapDek(sec),key=await importDek(raw);DATA=await decryptWith(key);KEY=key;
