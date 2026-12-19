@@ -282,6 +282,9 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tm3{font-size:16px;border:0;border-radius:9px;padding:5px 9px;background:#EFEBE0;color:var(--ink);width:118px!important;flex:none;font-variant-numeric:tabular-nums}
 .dlr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 10px}.dlr span{color:var(--ink2)}.dlr small{color:var(--ink2);font-size:12.5px;margin-left:auto}
 .dlk{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 8px;font-size:13.5px}.dlk:empty{display:none}
+.pwf label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--ink2);margin-bottom:10px}
+.pwf input{font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:9px 10px;background:#fff;color:var(--ink)}
+.pwf .ok{color:#2E7D4F;font-size:14px;margin:8px 0 4px}.pwf .err,.pwf .muted{margin-top:8px}
 .gweb{display:flex;flex-direction:column;margin:6px 0 4px;background:var(--card);border-radius:16px;border:1px solid rgba(60,40,30,.06);box-shadow:0 1px 2px rgba(60,40,30,.06);overflow:hidden}
 .gweb a{display:flex;align-items:center;gap:12px;padding:12px 14px;color:var(--ink);text-decoration:none;font-size:15px;border-top:.5px solid rgba(60,40,30,.12)}
 .gweb a:first-child{border-top:0}.gweb a:active{background:rgba(60,40,30,.05)}
@@ -345,8 +348,19 @@ input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .vk{display:inline-block;font-size:11.5px;border-radius:999px;padding:0 8px;line-height:1.8;margin-left:6px;vertical-align:2px}
 .vk.free{background:#D5EDE3}.vk.eta{background:#DCE6F0}.vk.voa{background:#FBE3B6}.vk.evisa{background:#F6D7DF}.vk.home{background:#EEE9DC}
 .vwarn{background:#FBE3B6;border-radius:14px;padding:8px 12px;font-size:13.5px;margin-top:8px}
-.vsrch{font-size:16px;border:1.5px solid var(--line);border-radius:999px;padding:9px 14px;background:#fff;width:100%;margin:6px 0 8px}
-.vlist .card{padding:12px 14px;margin-top:8px}
+.vsw{position:relative;margin:8px 0 6px}.vsw span{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.vsrch{font-size:17px;border:1.5px solid var(--line);border-radius:14px;padding:13px 14px 13px 42px;background:#fff;width:100%;margin:0;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.vsrch:focus{outline:none;border-color:#9CCB9A;box-shadow:0 0 0 3px rgba(156,203,154,.3)}
+.vhint{padding:6px 2px}.vhint p{margin:6px 0}.vhint span{display:inline-block;background:#fff;border:1px solid var(--line);border-radius:999px;padding:3px 11px;margin:0 6px 6px 0;font-size:14px}
+.vap{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F7F4EC}
+.vfee{font-weight:600;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline}.vfee span{font-weight:400}
+.vfee.paid{color:#9A4B12}.vfee.free{color:#2F6B4A}
+.vst{margin:6px 0 0;font-size:13.5px;line-height:1.6}.vsl{font-weight:600;margin-right:6px}
+.vgo{display:inline-block;margin-top:8px;padding:7px 12px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--acc);text-decoration:none;font-size:13.5px;overflow-wrap:anywhere}
+.vtip{margin:6px 0 0;font-size:12px;color:var(--ink2)}
+.csug{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 2px}.csug:empty{display:none}
+.csug button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;display:flex;gap:6px;align-items:baseline}.csug small{color:var(--ink2);font-size:11.5px}
+.vlist .card{padding:12px 14px;margin-top:8px}.vlist .vz .vi{padding-top:2px;margin-top:0}
 .vlist summary{cursor:pointer;display:flex;align-items:center;gap:8px;list-style:none}
 .vlist summary::-webkit-details-marker{display:none}
 .vlist summary span{flex:1}
@@ -440,6 +454,10 @@ applyFont();
 async function loadEnc(){if(ENC)return ENC;const r=await fetch('data.enc',{cache:'no-cache'}).catch(()=>caches.match('data.enc'));if(!r||!r.ok)throw new Error('load');ENC=await r.json();return ENC}
 async function keyFromPw(pw,salt,iter){const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}
+let KEYF=null;
+async function loadKeyFile(){if(KEYF)return KEYF;const r=await fetch('key.json',{cache:'no-cache'}).catch(()=>caches.match('key.json'));if(!r||!r.ok)throw new Error('load');KEYF=await r.json();return KEYF}
+async function unwrapDek(secret,K){K=K||await loadKeyFile();for(const w of K.wraps){try{const kek=await keyFromPw(secret,b64d(w.salt),w.iter);return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(w.iv)},kek,b64d(w.ct)))}catch(e){}}throw new Error('badpw')}
+const importDek=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',true,['encrypt','decrypt']);
 async function decryptWith(key){const e=await loadEnc();const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct));return JSON.parse(new TextDecoder().decode(pt))}
 
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
@@ -459,21 +477,30 @@ async function bioEnable(raw,acct){if(!bioCan())throw new Error('nosupport');con
   const k=await prfKey(out,salt),iv=rnd(12),w=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,raw);
   ls.set('tn-bio',JSON.stringify({id:b64e(id),salt:b64e(salt),iv:b64e(iv),w:b64e(w)}));ls.del('tn-key')}
 async function bioUnlock(){const b=bioGet();const salt=b64d(b.salt);const out=await prfEval(b64d(b.id),salt);
-  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(b.iv)},await prfKey(out,salt),b64d(b.w));
-  return crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt'])}
-async function rawKey(){const k=ls.get('tn-key');if(k)return b64d(k);return new Uint8Array(await crypto.subtle.exportKey('raw',KEY))}
+  const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(b.iv)},await prfKey(out,salt),b64d(b.w)));
+  return importDek(raw)}
+async function rawKey(){return new Uint8Array(await crypto.subtle.exportKey('raw',KEY))}
 if(bioGet()){$('#biobtn').hidden=false;$('#remwrap').hidden=true;$('#remember').checked=false;
   $('#biobtn').onclick=async()=>{const err=$('#err'),btn=$('#biobtn');err.textContent='';btn.disabled=true;
-    try{const key=await bioUnlock();DATA=await decryptWith(key);KEY=key;start()}
-    catch(x){btn.disabled=false;err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':x&&x.name==='NotAllowedError'?'已取消。再按一次，或用密碼解鎖。':'Face ID 解鎖失敗，請用密碼解鎖。'}}}
+    let key=null;try{key=await bioUnlock();DATA=await decryptWith(key);KEY=key;start()}
+    catch(x){btn.disabled=false;if(key&&x&&x.name==='OperationError'){try{ls.set('tn-oldkey',b64e(await crypto.subtle.exportKey('raw',key)))}catch(e){}ls.del('tn-bio');$('#biobtn').hidden=true;$('#remwrap').hidden=false;err.textContent='App 更新了加密方式，這次請用密碼解鎖，之後到「設定」重新開啟 Face ID。';return}
+      err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':x&&x.name==='NotAllowedError'?'已取消。再按一次，或用密碼解鎖。':'Face ID 解鎖失敗，請用密碼解鎖。'}}}
 $('#lockform').addEventListener('submit',async ev=>{
   ev.preventDefault();const err=$('#err'),btn=$('#unlock');err.textContent='';btn.disabled=true;btn.textContent='解鎖中…';
-  try{const e=await loadEnc();const key=await keyFromPw($('#acct').value.trim().toLowerCase()+'\n'+$('#pw').value,b64d(e.salt),e.iter);DATA=await decryptWith(key);KEY=key;
-    if($('#remember').checked)ls.set('tn-key',b64e(await crypto.subtle.exportKey('raw',key)));ls.set('tn-acct',$('#acct').value.trim().toLowerCase());start()}
+  try{await loadEnc();const sec=$('#acct').value.trim().toLowerCase()+'\n'+$('#pw').value,raw=await unwrapDek(sec),key=await importDek(raw);DATA=await decryptWith(key);KEY=key;
+    if($('#remember').checked)ls.set('tn-key',b64e(raw));ls.set('tn-acct',$('#acct').value.trim().toLowerCase());start();migratePhotos(sec)}
   catch(x){err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':'帳號或密碼不對，再試一次。';btn.disabled=false;btn.textContent='解鎖'}
 });
 (async()=>{const k=ls.get('tn-key');if(!k)return;
-  try{const key=await crypto.subtle.importKey('raw',b64d(k),'AES-GCM',false,['encrypt','decrypt']);DATA=await decryptWith(key);KEY=key;start()}catch(e){ls.del('tn-key')}})();
+  try{const key=await importDek(b64d(k));DATA=await decryptWith(key);KEY=key;start()}catch(e){if(e&&e.name==='OperationError')ls.set('tn-oldkey',k);ls.del('tn-key')}})();
+// Photos and covers saved before the key change were encrypted with the old per-build key; re-encrypt them once.
+async function migratePhotos(sec){const c=[];try{if(ls.get('tn-oldkey'))c.push(await importDek(b64d(ls.get('tn-oldkey'))))}catch(e){}
+  try{const K=await loadKeyFile();if(K.legacy&&sec)c.push(await keyFromPw(sec,b64d(K.legacy.salt),K.legacy.iter))}catch(e){}
+  if(!c.length)return;let all=[];try{all=await pTx('readonly',st=>pReq(st.getAll()))}catch(e){return}
+  const dec=async(k,iv,ct)=>crypto.subtle.decrypt({name:'AES-GCM',iv},k,ct),enc=async b=>{const iv=rnd(12);return[iv,await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,b)]};
+  for(const r of all){try{await dec(KEY,r.iv,r.ct);continue}catch(e){}
+    for(const k of c){try{const a=await dec(k,r.iv,r.ct);[r.iv,r.ct]=await enc(a);if(r.tct){const b=await dec(k,r.tiv,r.tct);[r.tiv,r.tct]=await enc(b)}await pTx('readwrite',st=>st.put(r));break}catch(e){}}}
+  ls.del('tn-oldkey')}
 
 const TAG={plane:'飛機',subway:'捷運',train:'電車',walk:'步行',taxi:'計程車',bus:'巴士',ferry:'渡輪'};
 const SYM={TWD:'NT$',KRW:'₩',CAD:'CA$',EUR:'€',HUF:'Ft',CZK:'Kč',JPY:'¥'};
@@ -630,10 +657,10 @@ function outbox(){try{return JSON.parse(ls.get('tn-outbox')||'[]')}catch(e){retu
 function queue(item){const o=outbox().filter(x=>x.key!==item.key);item.at=Date.now();o.push(item);ls.set('tn-outbox',JSON.stringify(o))}
 function syncState(t){if(!t.local)return'';const o=outbox().some(x=>x.key===t.id);return o?'<span class="syncb">還沒上傳</span>':'<span class="syncb ok">已上傳，等 Claude 整理</span>'}
 function b64big(u){u=new Uint8Array(u);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)}
-async function encObj(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:1,salt:ENC.salt,iter:ENC.iter,iv:b64big(iv),ct:b64big(ct)})}
+async function encObj(obj){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},KEY,new TextEncoder().encode(JSON.stringify(obj)));return JSON.stringify({v:2,k:'dek',iv:b64big(iv),ct:b64big(ct)})}
 async function gh(path,opt){const tok=ls.get('tn-gh');if(!tok)throw new Error('notoken');return fetch('https://api.github.com/repos/'+REPO+path,Object.assign({cache:'no-store'},opt,{headers:{Authorization:'Bearer '+tok,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}}))}
-async function ghPut(path,content){const u='/contents/'+path;let sha;const g=await gh(u);if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
-  const r=await gh(u,{method:'PUT',body:JSON.stringify({message:'inbox: update',content:btoa(content),sha})});if(!r.ok)throw new Error('GitHub '+r.status)}
+async function ghPut(path,content,msg){const u='/contents/'+path;let sha;const g=await gh(u);if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw new Error('GitHub '+g.status);
+  const r=await gh(u,{method:'PUT',body:JSON.stringify({message:msg||'inbox: update',content:btoa(content),sha})});if(!r.ok)throw new Error('GitHub '+r.status)}
 let FLUSHING=false;
 async function flush(){if(FLUSHING||!KEY||!ENC||!ls.get('tn-gh')||!navigator.onLine)return;FLUSHING=true;
   let did=0;const before=ls.get('tn-syncerr');try{for(const it of outbox()){did++;const body={kind:it.kind,at:it.at,from:'app'};if(it.trip)body.trip=it.trip;if(it.note)body.note=it.note;if(it.trip_id)body.trip_id=it.trip_id;if(it.trip_name)body.trip_name=it.trip_name;
@@ -647,7 +674,7 @@ function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countri
   app.innerHTML=top(t?'編輯旅程':'新增旅程',1,t?t.color:SWATCH[0])+'<form class="card tf" id="tf">'+
    '<label>要去哪個城市<input id="f_city" required maxlength="20" placeholder="例：大阪" value="'+esc(t?t.city:'')+'"></label>'+
    '<label>旅程名稱<input id="f_name" maxlength="30" placeholder="例：大阪賞楓" value="'+esc(t?t.name:'')+'"></label>'+
-   '<label>國家或地區（照簽證分類）<select id="f_ct">'+['home','free','eta','voa','evisa'].map(g=>'<optgroup label="'+esc(VK[g])+'">'+COUNTRIES.map((x,i)=>[x,i]).filter(([x])=>x[7].kinds[0]===g).map(([x,i])=>'<option value="'+i+'"'+(x===c?' selected':'')+'>'+esc(x[1]+' '+x[0])+(g==='home'?'':'・'+esc(x[7].stay.length>14?x[7].stay.slice(0,14)+'…':x[7].stay))+'</option>').join('')+'</optgroup>').join('')+'</select></label><div id="f_visa"></div>'+
+   '<label>國家或地區（打字搜尋）<input id="f_cq" type="search" autocomplete="off" enterkeyhint="done" placeholder="例：英國、倫敦" value="'+esc(c[0])+'"><input type="hidden" id="f_ct" value="'+COUNTRIES.indexOf(c)+'"></label><div class="csug" id="f_sug"></div><div id="f_visa"></div>'+
    '<label>出發日（還沒定可以空著）<input type="date" id="f_start" value="'+esc(t?t.start||'':'')+'"></label><label>幾天<input type="number" id="f_n" inputmode="numeric" min="1" max="30" required value="'+(t?t.days.length:5)+'"></label>'+
    '<div><p class="muted" style="margin:0 0 6px">顏色</p><div class="sw">'+SWATCH.map((col,i)=>'<label><input type="radio" name="f_col" value="'+col+'"'+((t?t.color===col:i===0)?' checked':'')+' aria-label="顏色 '+(i+1)+'"><span style="background:'+col+'"></span></label>').join('')+
      '<label title="自訂顏色"><input type="radio" name="f_col" value="custom" id="f_cusr"'+(t&&SWATCH.indexOf(t.color)<0?' checked':'')+' aria-label="自訂顏色"><span style="background:'+(t&&SWATCH.indexOf(t.color)<0?esc(t.color):'conic-gradient(#E58C8A,#F2BC3A,#9CCB9A,#8FC0DA,#B39DDB,#E58C8A)')+'"></span></label></div>'+
@@ -655,7 +682,12 @@ function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countri
    '<label>想做什麼、想去哪（給 Claude 看，同步後會幫你排成完整行程）<textarea id="f_wish" maxlength="1000" placeholder="例：想吃燒肉、去環球影城、看楓葉，一個人、預算 3 萬">'+esc(t?t.wish||'':'')+'</textarea></label>'+
    '<button class="btn" type="submit">'+(t?'儲存':'建立旅程')+'</button>'+(t?'<button class="btn warn" type="button" id="f_del">刪除這趟旅程</button>':'')+'</form>'+
    '<p class="muted" style="margin-top:10px">'+(ls.get('tn-gh')?'建立後會自動加密上傳，跟 Claude 說「同步」就會幫你排行程。':'還沒設定同步：旅程會先存在這支手機。到「設定 → 同步」設定好，就能上傳給 Claude。')+'</p>';
-  const sv=()=>{const C=COUNTRIES[+$('#f_ct').value];$('#f_visa').innerHTML=C?'<div class="card vz" style="margin:0;box-shadow:none">'+visaItem(C[7])+'</div>':''};$('#f_ct').onchange=sv;sv();
+  const sv=()=>{const C=COUNTRIES[+$('#f_ct').value];$('#f_visa').innerHTML=C?'<div class="card vz" style="margin:0;box-shadow:none">'+visaItem(C[7])+'</div>':''};
+  const pick=i=>{$('#f_ct').value=i;$('#f_cq').value=COUNTRIES[i][0];$('#f_sug').innerHTML='';sv()};
+  $('#f_cq').oninput=()=>{const q=$('#f_cq').value,f=visaFind(COUNTRIES.map(x=>x[7]),q).slice(0,6);const ex=f.find(x=>x.name===q.trim());if(ex){pick(COUNTRIES.findIndex(x=>x[7]===ex));return}
+    $('#f_sug').innerHTML=f.map(x=>'<button type="button" data-ci="'+COUNTRIES.findIndex(y=>y[7]===x)+'">'+esc(x.flag+' '+x.name)+'<small>'+esc(VK[x.kinds[0]]||'')+'</small></button>').join('');
+    $('#f_sug').querySelectorAll('[data-ci]').forEach(b=>b.onclick=()=>pick(+b.dataset.ci))};
+  $('#f_cq').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const b=$('#f_sug [data-ci]');if(b)b.click()}};sv();
   const bc=()=>{const r=document.querySelector('input[name=f_col]:checked');$('.back').style.setProperty('--c',!r?SWATCH[0]:r.value==='custom'?$('#f_cus').value:r.value)};
   document.querySelectorAll('input[name=f_col]').forEach(r=>r.addEventListener('change',bc));bc();
   $('#f_cus').oninput=()=>{$('#f_cusr').checked=true;$('#f_cusr').nextElementSibling.style.background=$('#f_cus').value;bc()};
@@ -673,18 +705,30 @@ function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countri
 function cty(name){return DATA.countries&&DATA.countries.list.find(c=>c.name===name)}
 function visaStale(){if(!DATA.countries)return false;return Date.now()-new Date(DATA.countries.checked+'T00:00:00')>200*864e5}
 function visaItem(c){return'<div class="vi"><b>'+esc(c.flag)+' '+esc(c.name)+'</b>'+c.kinds.map(k=>'<span class="vk '+esc(k)+'">'+esc(VK[k]||k)+'</span>').join('')+
-  '<dl><dt>可以待</dt><dd>'+esc(c.stay)+'</dd>'+(c.note?'<dt>注意</dt><dd>'+esc(c.note)+'</dd>':'')+'<dt>怎麼辦</dt><dd>'+esc(c.how)+'</dd><dt>要多久</dt><dd>'+esc(c.lead)+'</dd></dl></div>'}
+  '<dl><dt>可以待</dt><dd>'+esc(c.stay)+'</dd>'+(c.note?'<dt>注意</dt><dd>'+esc(c.note)+'</dd>':'')+'<dt>怎麼辦</dt><dd>'+esc(c.how)+'</dd><dt>要多久</dt><dd>'+esc(c.lead)+'</dd></dl>'+applyBox(c)+'</div>'}
+function applyBox(c){const a=c.apply;if(!a)return'';const u=a.url&&/^https:\/\//.test(a.url)?a.url:'',host=u?u.replace(/^https:\/\/(www\.)?/,'').split('/')[0]:'';
+  return'<div class="vap"><div class="vfee '+(a.free?'free':'paid')+'">'+(a.free?'免費':'💰 要付費')+'<span>'+esc(a.free?'官方填寫不用錢':a.fee||'')+'</span></div>'+
+   '<p class="vst"><span class="vsl">線上申辦</span>'+esc(a.steps)+'</p>'+
+   (u?'<a class="vgo" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">到官方網站 '+esc(host)+' ↗</a>':'')+
+   '<p class="vtip">只用官方網址。搜尋到的「代辦」網站會多收好幾倍手續費'+(a.free?'，免費的表單也會被收錢':'')+'。</p></div>'}
 function visaCard(t){const L=(t.countries||[]).map(cty).filter(Boolean);if(!L.length)return'';const sch=L.filter(c=>/申根/.test(c.stay));
   let items=L;if(sch.length>1){items=L.filter(c=>!/申根/.test(c.stay)).concat([Object.assign({},sch[0],{name:sch.map(c=>c.name).join('、')})])}
   return'<div class="card vz"><h3>簽證<a href="#visa">全部國家 ›</a></h3>'+items.map(visaItem).join('')+
    (visaStale()?'<p class="vwarn">簽證資料已經超過半年（'+esc(DATA.countries.checked)+'），跟 Claude 說「更新簽證」。</p>':'<p class="muted" style="margin-top:8px">資料：外交部領事事務局 '+esc(DATA.countries.checked)+' 版。出發前再到 <a class="map" href="'+esc(DATA.countries.url)+'" target="_blank" rel="noopener noreferrer">領事局網站 ↗</a> 確認。</p>')+'</div>'}
-function visaPage(){const L=DATA.countries?DATA.countries.list:[];let q='',k='all';
-  const draw=()=>{const f=L.filter(c=>(k==='all'||c.kinds.indexOf(k)>=0)&&(!q||c.name.indexOf(q)>=0||c.region.indexOf(q)>=0));
-    $('#vl').innerHTML=f.map(c=>'<details class="card"><summary><span>'+esc(c.flag)+' '+esc(c.name)+'</span>'+'<span class="vk '+esc(c.kinds[0])+'" style="margin:0">'+esc(VK[c.kinds[0]]||'')+'</span><small>'+esc(c.stay.length>12?c.stay.slice(0,12)+'…':c.stay)+'</small></summary>'+visaItem(c)+'</details>').join('')||'<p class="muted">找不到。</p>';$('#vn').textContent=f.length+' 個'};
-  app.innerHTML=top('簽證查詢',1,'#9CCB9A')+(visaStale()?'<p class="vwarn">資料已經超過半年，跟 Claude 說「更新簽證」。</p>':'')+'<p class="muted">中華民國護照可以免簽、落地簽或電子簽去的國家和地區。資料：外交部領事事務局 '+esc(DATA.countries?DATA.countries.checked:'')+' 版，實際以各國規定為準。</p>'+
-   '<input class="vsrch" id="vq" type="search" placeholder="搜尋國家或地區（例：泰國、歐洲）"><div class="tabs" id="vf">'+[['all','全部']].concat(Object.keys(VK).filter(x=>x!=='home').map(x=>[x,VK[x]])).map(x=>'<button class="tab" type="button" data-vf="'+x[0]+'" aria-current="'+(x[0]==='all')+'">'+esc(x[1])+'</button>').join('')+'</div><p class="muted" id="vn"></p><div class="vlist" id="vl"></div>';
-  $('#vq').oninput=e=>{q=e.target.value.trim();draw()};
-  app.querySelectorAll('[data-vf]').forEach(b=>b.onclick=()=>{k=b.dataset.vf;app.querySelectorAll('[data-vf]').forEach(x=>x.setAttribute('aria-current',x===b));draw()});draw()}
+const VALIAS={'澳大利亞':'澳洲','南韓':'韓國','杜拜':'阿聯','阿拉伯聯合大公國':'阿聯','阿聯酋':'阿聯','東京':'日本','大阪':'日本','京都':'日本','沖繩':'日本','首爾':'韓國','釜山':'韓國','濟州':'韓國','倫敦':'英國','愛丁堡':'英國','巴黎':'法國','羅馬':'義大利','米蘭':'義大利','柏林':'德國','慕尼黑':'德國','維也納':'奧地利','布拉格':'捷克','馬德里':'西班牙','巴塞隆納':'西班牙','紐約':'美國','洛杉磯':'美國','夏威夷':'美國','關島':'美國','舊金山':'美國','溫哥華':'加拿大','多倫多':'加拿大','雪梨':'澳洲','墨爾本':'澳洲','曼谷':'泰國','清邁':'泰國','普吉':'泰國','峇里':'印尼','巴里':'印尼','河內':'越南','胡志明':'越南','峴港':'越南','吉隆坡':'馬來西亞','馬尼拉':'菲律賓','宿霧':'菲律賓','長灘島':'菲律賓','吳哥':'柬埔寨','伊斯坦堡':'土耳其','開羅':'埃及','北京':'中國','上海':'中國','英格蘭':'英國','蘇格蘭':'英國','荷蘭':'荷蘭','UK':'英國','USA':'美國','US':'美國'};
+function visaFind(L,q0){const q=q0.replace(/臺/g,'台').trim();if(!q)return[];const al=Object.keys(VALIAS).filter(k=>k.toLowerCase()===q.toLowerCase()||(q.length>=2&&k.indexOf(q)===0)).map(k=>VALIAS[k]);
+  const kw=Object.keys(VK).filter(k=>k!=='home'&&(VK[k].indexOf(q)>=0||(q==='電子簽'&&k==='evisa')||(q==='落地簽'&&k==='voa')||(q==='免簽'&&k==='free')));
+  const hit=c=>c.name.indexOf(q)>=0||al.some(a=>c.name.indexOf(a)===0)||c.region.indexOf(q)>=0||kw.some(k=>c.kinds.indexOf(k)>=0)||(q.length>=3&&(c.stay+c.note).indexOf(q)>=0)||(/^要錢|付費|收費$/.test(q)&&c.apply&&!c.apply.free)||(q==='免費'&&c.apply&&c.apply.free);
+  const r=L.filter(hit);return r.sort((a,b)=>(b.name.indexOf(q)===0)-(a.name.indexOf(q)===0))}
+function visaPage(){const L=DATA.countries?DATA.countries.list:[];
+  const draw=q=>{const f=visaFind(L,q),N=40;
+    $('#vl').innerHTML=!q.trim()?'<div class="vhint"><p>直接打字找，例如：</p><p>'+['英國','泰國','歐洲','美國','電子簽','要付費'].map(x=>'<span>'+esc(x)+'</span>').join('')+'</p><p class="muted">打國家、城市（例：倫敦、峇里）、地區或簽證種類都可以。</p></div>':
+      f.length?f.slice(0,N).map(c=>'<div class="card vz">'+visaItem(c)+'</div>').join('')+(f.length>N?'<p class="muted">還有 '+(f.length-N)+' 個，打更多字縮小範圍。</p>':''):'<p class="muted">找不到「'+esc(q)+'」。試試國家全名，或打城市名。</p>';
+    $('#vn').textContent=q.trim()?f.length+' 個結果':''};
+  app.innerHTML=top('簽證查詢',1,'#9CCB9A')+(visaStale()?'<p class="vwarn">資料已經超過半年，跟 Claude 說「更新簽證」。</p>':'')+
+   '<div class="vsw"><span aria-hidden="true">🔍</span><input class="vsrch" id="vq" type="search" enterkeyhint="search" autocomplete="off" placeholder="打國家或城市，例：英國、倫敦" aria-label="搜尋簽證"></div><p class="muted" id="vn"></p><div class="vlist" id="vl"></div>'+
+   '<p class="muted" style="margin-top:14px">中華民國護照可以免簽、落地簽或電子簽去的國家和地區。資料：外交部領事事務局 '+esc(DATA.countries?DATA.countries.checked:'')+' 版，費用是 2026/12 查的，實際以各國官網為準。</p>';
+  const inp=$('#vq');let tm;inp.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>draw(inp.value),120)};draw('');setTimeout(()=>inp.focus(),50)}
 function stub(t){const d=dleft(t);if(d==null)return'<span class="code">'+(t.code||'').split('・').map(esc).join('<br>')+'</span><small>日期未定</small>';if(d>0)return'<b>'+d+'</b><small>天後出發</small>';return d>-t.days.length?'<b>✈</b><small>旅行中</small>':'<small>已結束</small>'}
 function home(){
   const now=new Date(),W='日一二三四五六';
@@ -760,6 +804,7 @@ function settings(){
    '<div class="card st"><h2>安全</h2>'+(bioGet()?'<div class="rowi"><span>Face ID／指紋</span><small>已開啟，打開 App 要先驗證</small></div><button class="btn ghost" id="biooff" type="button">關閉 Face ID，改回輸入密碼</button>':
      '<div class="rowi"><span>記住這支手機</span><small>'+(ls.get('tn-key')?'已記住，打開不用輸入':'沒有記住，每次都要輸入')+'</small></div>'+(bioCan()?'<button class="btn" id="bioon" type="button">開啟 Face ID／指紋解鎖</button><p class="muted" style="margin:6px 0 0">開啟後，鑰匙會被 Face ID 鎖住，別人拿到手機也打不開。</p>':''))+
    '<p class="err" id="bioerr" aria-live="polite"></p><p class="muted" style="margin:4px 0 12px">行程資料用帳號＋密碼加密（AES-256、PBKDF2 60 萬次），密碼不存在網站上。</p><button class="btn" id="lockbtn" type="button">鎖上並登出</button></div>'+
+   '<form class="card st pwf" id="pwf"><h2>更改密碼</h2><label>目前的密碼<input id="pw0" type="password" autocomplete="current-password" required></label><label>新密碼（至少 10 個字）<input id="pw1" type="password" autocomplete="new-password" minlength="10" required></label><label>再輸入一次新密碼<input id="pw2" type="password" autocomplete="new-password" minlength="10" required></label><button class="btn" type="submit">更改密碼</button><p class="err" id="pwm" aria-live="polite"></p><p class="muted">改好後舊密碼立刻失效；這支手機不用重新登入，照片也不受影響。其他手機或電腦下次要用新密碼。'+(ls.get('tn-gh')?'':'<br><b>要先設定下面的「同步給 Claude」</b>，新密碼才能寫進網站。')+'</p></form>'+
    '<div class="card st"><h2>簽證</h2><p class="muted" style="margin-bottom:10px">'+(DATA.countries?DATA.countries.list.length-1+' 個國家和地區，外交部領事事務局 '+esc(DATA.countries.checked)+' 版'+(visaStale()?'，已經超過半年，跟 Claude 說「更新簽證」':''):'')+'</p><a class="btn ghost" href="#visa" style="display:inline-block;text-decoration:none">查簽證</a></div>'+
    '<div class="card st"><h2>同步給 Claude</h2><p class="muted" style="margin-bottom:10px">在 App 裡新增的旅程和「請 Claude 幫忙改」會加密後上傳到你的 trip-notebook，跟 Claude 說「同步」就會整理進行程；Claude 改好後，App 重新打開就會更新。</p>'+
      (ls.get('tn-gh')?'<div class="rowi"><span>GitHub 權杖</span><small>已設定</small></div>':'<p style="font-size:14px;margin:0 0 8px">第一次要設定 GitHub 權杖：<br>1. 打開 <a class="map" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub 建立權杖 ↗</a><br>2. Repository access 選 Only select repositories → trip-notebook<br>3. Permissions → Contents 選 Read and write<br>4. 按 Generate，複製權杖貼在下面</p>')+
@@ -776,6 +821,17 @@ function settings(){
   if($('#avdel'))$('#avdel').onclick=()=>{ls.del('tn-avatar');settings()};
   $('#nf').onsubmit=ev=>{ev.preventDefault();const v=$('#nick').value.trim();v?ls.set('tn-name',v):ls.del('tn-name');settings()};
   $('#lockbtn').onclick=()=>{ls.del('tn-key');location.hash='';location.reload()};
+  $('#pwf').onsubmit=async ev=>{ev.preventDefault();const m=$('#pwm'),btn=ev.target.querySelector('button'),a=ls.get('tn-acct')||'',p0=$('#pw0').value,p1=$('#pw1').value;m.className='err';
+    if(p1!==$('#pw2').value){m.textContent='兩次輸入的新密碼不一樣。';return}if(p1.length<10){m.textContent='新密碼至少要 10 個字。';return}if(p1===p0){m.textContent='新密碼跟目前的一樣。';return}
+    if(!ls.get('tn-gh')){m.textContent='要先設定「同步給 Claude」的 GitHub 權杖，新密碼才能寫進網站。';return}
+    btn.disabled=true;m.className='muted';m.textContent='確認目前的密碼…';
+    try{KEYF=null;const raw=await unwrapDek(a+'\n'+p0),cur=await rawKey();if(raw.length!==cur.length||raw.some((x,i)=>x!==cur[i]))throw new Error('badpw');
+      m.textContent='加密中…';const salt=rnd(16),iv=rnd(12),iter=600000,kek=await keyFromPw(a+'\n'+p1,salt,iter),w=await crypto.subtle.encrypt({name:'AES-GCM',iv},kek,raw);
+      const K={v:1,changed:Date.now(),wraps:[{salt:b64e(salt),iter,iv:b64e(iv),ct:b64e(w)}]};
+      m.textContent='寫進網站…';await ghPut('key.json',JSON.stringify(K),'key: password changed in app');KEYF=K;
+      ev.target.reset();m.className='ok';m.textContent='密碼改好了。網站約 1～10 分鐘後全面生效，舊密碼會失效。新密碼請記好；忘記的話可以請 Claude 幫你重設。'}
+    catch(e){m.className='err';m.textContent=e.message==='badpw'?'目前的密碼不對。':e.message==='GitHub 401'?'GitHub 權杖無效或過期，先到下面重新設定。':e.message==='GitHub 403'?'權杖沒有寫入權限。':'沒改成功，稍後再試（'+esc(e.message||'')+'）。'}
+    btn.disabled=false};
   if($('#bioon'))$('#bioon').onclick=async ev=>{const b=ev.target;b.disabled=true;$('#bioerr').textContent='';
     try{await bioEnable(await rawKey(),ls.get('tn-acct'));settings()}
     catch(x){b.disabled=false;$('#bioerr').textContent=x&&x.message==='noprf'?'這支手機或瀏覽器還不支援（iPhone 需要 iOS 18 以上）。':x&&x.name==='NotAllowedError'?'已取消。':'開啟失敗：'+(x&&x.message||x)}};
