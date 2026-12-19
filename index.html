@@ -98,7 +98,7 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tabs .dayt{position:relative;background:var(--card);border:1px solid rgba(60,40,30,.08);box-shadow:0 1px 2px rgba(60,40,30,.06);color:var(--ink);padding:7px 10px 10px;font-variant-numeric:tabular-nums}
 .tabs .dayt small{color:var(--ink2)}
 .tabs .dayt::after{content:"";position:absolute;left:50%;bottom:4px;width:16px;height:3px;margin-left:-8px;border-radius:2px;background:color-mix(in srgb,var(--c) var(--p),transparent)}
-.tabs .dayt[aria-current=true]{background:color-mix(in srgb,var(--c) 88%,#FFFEFA);border-color:transparent;box-shadow:0 4px 12px color-mix(in srgb,var(--c) 45%,transparent);font-weight:600;color:color-mix(in srgb,var(--c) 18%,#1E1814)}
+.tabs .dayt[aria-current=true]{background:color-mix(in srgb,var(--c) var(--q,88%),#FFFEFA);border-color:transparent;box-shadow:0 4px 12px color-mix(in srgb,var(--c) calc(var(--q,88%) * .5),transparent);font-weight:600;color:color-mix(in srgb,var(--c) 18%,#1E1814)}
 .tabs .dayt[aria-current=true] small{color:inherit;opacity:.75}
 .tabs .dayt[aria-current=true]::after{background:color-mix(in srgb,#1E1814 35%,transparent)}
 .dhead.gr{border-left:8px solid color-mix(in srgb,var(--c) var(--p),#FFFEFA)}
@@ -882,8 +882,8 @@ function trip(t,tab,di){
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
     return}else if(tab==='days'){
     const d=t.days[di]||t.days[0];
-    const n=t.days.length,up=ls.get('tn-grad')==='up',pc=i=>{const f=n>1?i/(n-1):0;return Math.round(up?12+88*f:100-88*f)+'%'};
-    h+='<div class="tabs">'+t.days.map((x,i)=>'<a class="tab dayt" href="#t/'+t.id+'/days/'+i+'" aria-current="'+(i===di)+'" style="--c:'+esc(t.color)+';--p:'+pc(i)+'">'+esc(x.label)+'<small>'+esc(x.sub)+'</small></a>').join('')+'</div>';
+    const n=t.days.length,up=ls.get('tn-grad')==='up',pc=(i,lo=12)=>{const f=n>1?i/(n-1):0;return Math.round(up?lo+(100-lo)*f:100-(100-lo)*f)+'%'};
+    h+='<div class="tabs">'+t.days.map((x,i)=>'<a class="tab dayt" href="#t/'+t.id+'/days/'+i+'" aria-current="'+(i===di)+'" style="--c:'+esc(t.color)+';--p:'+pc(i,25)+';--q:'+pc(i,42)+'">'+esc(x.label)+'<small>'+esc(x.sub)+'</small></a>').join('')+'</div>';
     const dr=rems(t).filter(r=>r.day===di||(di===0&&r.day<0));if(dr.length)h+='<div class="rmbar" style="--c:'+esc(t.color)+'">'+dr.map(r=>'<a href="#t/'+t.id+'/alerts/0"><b'+(r.time?'>'+esc(r.time):' class="tbd">時間待填')+'</b><span>'+esc(remTitle(r))+(r.day<0?' <small class="muted">'+(r.day===-1?'前一天':'出發前 '+(-r.day)+' 天')+'</small>':'')+'</span></a>').join('')+'</div>';
     h+='<div class="card dhead gr" style="--c:'+esc(t.color)+';--p:'+pc(di)+'"><small>DAY '+(di+1)+'・'+esc(d.label)+'</small><h2>'+esc(d.title)+'</h2><p class="muted">'+esc(d.memo)+'</p></div><ol class="tl">'+
       d.events.map(e=>'<li class="ev'+(e.must?' must':'')+'"><div class="t">'+esc(e.time)+'</div><div class="p"></div><div class="card c"><h3>'+esc(e.title)+'</h3>'+(e.note?'<p>'+esc(e.note)+'</p>':'')+
