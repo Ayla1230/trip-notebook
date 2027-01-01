@@ -450,6 +450,8 @@ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64e=u=>btoa(String.fromCharCode(...new Uint8Array(u)));
 let DATA=null,ENC=null,KEY=null,SERVER=[];
+// Companion (guest) mode: a share link #s/<id> opens one trip with its own share password, read-only.
+const GSID=(location.hash.match(/^#s\/([a-z0-9]{6,32})$/)||[])[1]||(ls.get('tn-guest-sid')&&!ls.get('tn-key')&&!ls.get('tn-bio')?ls.get('tn-guest-sid'):null);let GUEST=null;
 const FONTS={round:['圓體','jf 粉圓（預設）',null,'"Huninn","PingFang TC",system-ui,sans-serif','"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif'],
  serif:['明體','思源宋體（開源）','Noto+Serif+TC:wght@400;600','"Noto Serif TC","Songti TC","PMingLiU",serif','"Noto Serif TC","Songti TC","PMingLiU",serif'],
  sans:['黑體','思源黑體（開源）',null,'"Noto Sans TC","PingFang TC",system-ui,sans-serif','"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif']};
@@ -468,6 +470,7 @@ async function decryptWith(key){const e=await loadEnc();const pt=await crypto.su
 
 const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
 const bioCan=()=>!!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create);
+const bioPlat=async()=>{try{return bioCan()&&!!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}};
 function bioGet(){try{return JSON.parse(ls.get('tn-bio')||'null')}catch(e){return null}}
 async function prfKey(out,salt){const b=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt,info:new TextEncoder().encode('tn-bio-v1')},b,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
@@ -486,7 +489,7 @@ async function bioUnlock(){const b=bioGet();const salt=b64d(b.salt);const out=aw
   const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(b.iv)},await prfKey(out,salt),b64d(b.w)));
   return importDek(raw)}
 async function rawKey(){return new Uint8Array(await crypto.subtle.exportKey('raw',KEY))}
-if(bioCan()&&!bioGet())$('#remtxt').textContent='記住這支手機，下次用 Face ID／指紋解鎖';
+if(!bioGet())bioPlat().then(ok=>{if(ok)$('#remtxt').textContent='記住這支手機，下次用 Face ID／指紋解鎖'});
 if(bioGet()){$('#biobtn').hidden=false;$('#remwrap').hidden=true;$('#remember').checked=false;
   $('#biobtn').onclick=async()=>{const err=$('#err'),btn=$('#biobtn');err.textContent='';btn.disabled=true;
     let key=null;try{key=await bioUnlock();DATA=await decryptWith(key);KEY=key;start()}
@@ -500,11 +503,12 @@ $('#lockform').addEventListener('submit',async ev=>{
   ev.preventDefault();const err=$('#err'),btn=$('#unlock');err.textContent='';btn.disabled=true;btn.textContent='解鎖中…';
   try{await loadEnc();const sec=$('#acct').value.trim().toLowerCase()+'\n'+$('#pw').value,raw=await unwrapDek(sec),key=await importDek(raw);DATA=await decryptWith(key);KEY=key;
     const ac=$('#acct').value.trim().toLowerCase();ls.set('tn-acct',ac);
-    if($('#remember').checked&&!bioGet()){if(bioCan()){try{await bioEnable(raw,ac)}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='AbortError'))setTimeout(()=>alert('Face ID 沒有開成功，這次先不記住。之後可以到「設定」→「安全」開啟 Face ID。'),400);else ls.set('tn-key',b64e(raw))}}else ls.set('tn-key',b64e(raw))}
+    if($('#remember').checked&&!bioGet()){if(await bioPlat()){try{await bioEnable(raw,ac)}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='AbortError'))setTimeout(()=>alert('Face ID 沒有開成功，這次先不記住。之後可以到「設定」→「安全」開啟 Face ID。'),400);else ls.set('tn-key',b64e(raw))}}else ls.set('tn-key',b64e(raw))}
     start();migratePhotos(sec)}
   catch(x){err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':'帳號或密碼不對，再試一次。';btn.disabled=false;btn.textContent='解鎖'}
 });
-(async()=>{if(bioGet())ls.del('tn-key');const k=ls.get('tn-key');if(!k)return;
+if(GSID)guestInit();
+(async()=>{if(GSID)return;if(bioGet())ls.del('tn-key');const k=ls.get('tn-key');if(!k)return;
   try{const key=await importDek(b64d(k));DATA=await decryptWith(key);KEY=key;start()}catch(e){if(e&&e.name==='OperationError')ls.set('tn-oldkey',k);ls.del('tn-key')}})();
 // Photos and covers saved before the key change were encrypted with the old per-build key; re-encrypt them once.
 async function migratePhotos(sec){const c=[];try{if(ls.get('tn-oldkey'))c.push(await importDek(b64d(ls.get('tn-oldkey'))))}catch(e){}
@@ -519,7 +523,7 @@ const TAG={plane:'飛機',subway:'捷運',train:'電車',walk:'步行',taxi:'計
 const SYM={TWD:'NT$',KRW:'₩',CAD:'CA$',EUR:'€',HUF:'Ft',CZK:'Kč',JPY:'¥'};
 function dirUrl(q){return'https://www.google.com/maps/dir/?api=1&travelmode=transit&destination='+encodeURIComponent(q)}
 function mapUrl(t,q,di){const m=(di!=null&&t.days[di]&&t.days[di].map)||t.map;return(m==='naver'?'https://map.naver.com/p/search/':'https://www.google.com/maps/search/?api=1&query=')+encodeURIComponent(q)}
-function top(title,back,col,menu,home,sub){return'<div class="top">'+(back?'<a class="back" href="#" aria-label="回到全部旅程"'+(col?' style="--c:'+esc(col)+'"':'')+'><svg viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 2 9l7 7"/></svg>全部</a>':'')+'<h1>'+esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back?'':'<button class="icon" id="lockbtn">鎖上</button>')+(home?'<a class="mbtn thome" href="'+home[0]+'" aria-label="首頁"'+(col?' style="--c:'+esc(col)+'"':'')+(home[1]?' aria-current="page"':'')+'><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg></a>':'')+(menu?'<button class="mbtn" id="mbtn" type="button" aria-label="選單" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1h18M1 7h18M1 13h18"/></svg></button>':'')+'</div>'+(menu?'<nav class="msheet" id="msheet" hidden>'+menu.map(([h,n,c],i)=>'<a href="'+h+'"'+(c?' aria-current="page"':'')+(i===0?' class="mhome"':'')+'>'+(i===0?'<i><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg>'+esc(n)+'</i>':esc(n))+(c?'<span aria-hidden="true">✓</span>':'')+'</a>').join('')+'</nav>':'')}
+function top(title,back,col,menu,home,sub){return'<div class="top">'+(back?'<a class="back" href="#" aria-label="回到全部旅程"'+(col?' style="--c:'+esc(col)+'"':'')+'><svg viewBox="0 0 11 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2 2 9l7 7"/></svg>全部</a>':'')+'<h1>'+esc(title)+(sub?'<small>'+esc(sub)+'</small>':'')+'</h1>'+(navigator.onLine?'':'<span class="off">離線</span>')+(back||GUEST?'':'<button class="icon" id="lockbtn">鎖上</button>')+(home?'<a class="mbtn thome" href="'+home[0]+'" aria-label="首頁"'+(col?' style="--c:'+esc(col)+'"':'')+(home[1]?' aria-current="page"':'')+'><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg></a>':'')+(menu?'<button class="mbtn" id="mbtn" type="button" aria-label="選單" aria-expanded="false" aria-controls="msheet"><svg viewBox="0 0 20 14" aria-hidden="true"><path d="M1 1h18M1 7h18M1 13h18"/></svg></button>':'')+'</div>'+(menu?'<nav class="msheet" id="msheet" hidden>'+menu.map(([h,n,c],i)=>'<a href="'+h+'"'+(c?' aria-current="page"':'')+(i===0&&!GUEST?' class="mhome"':'')+'>'+(i===0&&!GUEST?'<i><svg class="hico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.2 10 3l7 6.2V17a1 1 0 0 1-1 1h-3.6v-5.2H7.6V18H4a1 1 0 0 1-1-1z"/></svg>'+esc(n)+'</i>':esc(n))+(c?'<span aria-hidden="true">✓</span>':'')+'</a>').join('')+'</nav>':'')}
 
 function startOf(t){const v=ls.get('tn-start-'+t.id);return v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:t.start||''}
 function dleft(t){const st=startOf(t);return st?Math.ceil((new Date(st+'T00:00:00')-new Date())/864e5):null}
@@ -869,6 +873,7 @@ function tripHome(t){
     '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener noreferrer">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
   {const n=nextRem(t),c=rems(t).length;h+='<a class="card nextr" href="#t/'+t.id+'/alerts/0"><span class="bell">⏰</span><div>'+(n?'<small>下一個提醒・'+esc(KIND[n.r.kind]||'')+'・'+esc(dayName(t,n.r.day))+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b>':'<small>時間提醒</small><b>'+c+' 個提醒：車次、登機、研討會</b>')+'</div>'+(n?'<span class="left">'+leftTxt(n.at-Date.now())+'</span>':'<span class="left">›</span>')+'</a>'}
   h+=visaCard(t);
+  h+=t.share?'<div class="card ask sharec"><h3>👥 分享給旅伴</h3><p class="muted" style="margin:2px 0 8px">旅伴打開連結、輸入分享密碼，就能看這一趟的行程、地點、必吃和交通（看不到記帳、清單、筆記和照片），也能傳建議給你。</p><p style="word-break:break-all"><b>連結</b> '+esc(location.origin+location.pathname+'#s/'+t.share.id)+'</p><p><b>分享密碼</b> '+esc(t.share.pw)+'</p><button class="btn" type="button" id="shbtn">傳給旅伴</button><p class="muted" id="shm" aria-live="polite"></p><p class="muted" style="font-size:12.5px;margin-top:6px">想關掉或換密碼，跟 Claude 說。</p></div>':'';
   h+='<div class="card ask askc"><h3>💬 問 Claude</h3><p class="muted" style="margin:4px 0 8px">隨時問這趟旅程的事。會打開 Claude App，問題和這趟的行程一起帶過去。</p>'+
     '<div class="chipsq">'+['附近有什麼好吃的','附近可以買什麼伴手禮','附近有藥妝或超市嗎','今天行程怎麼調整','今晚有什麼歌劇或音樂會'].map(q=>'<button type="button" data-aq="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
     '<textarea id="aqt" maxlength="800" placeholder="想問什麼都可以，例：預算 20 歐想吃道地的"></textarea>'+
@@ -888,10 +893,13 @@ let TABS=null;
 function centerTabs(){document.querySelectorAll('.tabs').forEach(n=>{const a=n.querySelector('[aria-current=true]');if(a){const r=a.getBoundingClientRect(),q=n.getBoundingClientRect();n.scrollLeft+=r.left-q.left-(q.width-r.width)/2}})}
 new MutationObserver(centerTabs).observe(app,{childList:true});
 function trip(t,tab,di){
-  const tabs=[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂']].concat(t.opera?[['opera','歌劇']]:[],[['photos','回顧'],['alerts','提醒'],['lists','清單']],t.phrases?[['say','翻譯']]:[],[['money','記帳']]));
+  const tabs=GUEST?[['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿']],t.phrases?[['say','翻譯']]:[]):[['home','首頁'],['days','行程'],['places',t.placesTitle]].concat(t.foods?[['food','必吃']]:[],[['go','交通住宿'],['book','預訂']].concat(t.opera?[['opera','歌劇']]:[],[['photos','回顧'],['alerts','提醒'],['lists','清單']],t.phrases?[['say','翻譯']]:[],[['money','記帳']]));
   TABS={t:t.id,list:tabs.map(x=>x[0]),cur:tab,di};
-  let h=top(t.name,1,t.color,tabs.map(([k,n])=>['#t/'+t.id+'/'+k+'/'+di,n,k===tab]),['#t/'+t.id+'/home/'+di,tab==='home'],tab==='home'?'':(tabs.find(x=>x[0]===tab)||[,''])[1]);
+  let h=top(t.name,GUEST?0:1,t.color,tabs.map(([k,n])=>['#t/'+t.id+'/'+k+'/'+di,n,k===tab]),GUEST?null:['#t/'+t.id+'/home/'+di,tab==='home'],tab==='home'?'':(tabs.find(x=>x[0]===tab)||[,''])[1]);
   if(tab==='home'){h+=tripHome(t);app.innerHTML=h;tick();heroLoad(t);
+    if($('#shbtn'))$('#shbtn').onclick=async()=>{const u=location.origin+location.pathname+'#s/'+t.share.id,txt='一起看「'+t.name+'」的行程：打開連結，輸入分享密碼 '+t.share.pw;
+      try{if(navigator.share){await navigator.share({text:txt,url:u});return}}catch(x){if(x&&x.name==='AbortError')return}
+      try{await navigator.clipboard.writeText(txt+'\n'+u);$('#shm').textContent='已複製，貼到 LINE 傳給旅伴。'}catch(x){$('#shm').textContent='複製上面的連結和密碼傳給旅伴。'}};
     $('#askf').onsubmit=ev=>{ev.preventDefault();const v=$('#askt').value.trim();if(!v)return;queue({kind:'note',key:'note-'+Date.now().toString(36),note:v,trip_id:t.id,trip_name:t.name});$('#askt').value='';$('#askm').textContent=ls.get('tn-gh')?'已送出，上傳中…':'已存在手機，設定同步後會自動上傳。';flush()};
     return}else if(tab==='days'){
     const d=t.days[di]||t.days[0];
@@ -997,10 +1005,45 @@ function trip(t,tab,di){
     app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(b.dataset.sure){ex.splice(+b.dataset.del,1);ls.set(key,JSON.stringify(ex));route()}else{b.dataset.sure=1;b.textContent='再按一次確認刪除'}});
     return;
   }
-  app.innerHTML=h;tick();
+  if(GUEST&&/^(days|places|food)$/.test(tab))h+=sugForm(t,tab==='days'?di:-1);
+  app.innerHTML=h;tick();if(GUEST)sugBind(t);
   app.querySelectorAll('[data-k]').forEach(x=>x.onchange=()=>{ls.set(x.dataset.k,x.checked?'1':'0');route(true)});
 }
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+function guestInit(){ls.set('tn-guest-sid',GSID);const saved=ls.get('tn-gk-'+GSID);
+  app.innerHTML='<div class="lock"><img src="icon-192.png" alt=""><h1>旅伴分享</h1><form class="card" id="gform"><label for="gpw" class="muted">分享密碼（跟行程主人拿）</label><input id="gpw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" required><label class="chk"><input type="checkbox" id="grem" checked> 記住這支手機，下次不用再輸入</label><button class="btn" type="submit" id="gbtn">打開行程</button><p class="err" id="gerr" aria-live="polite"></p></form><p class="muted" style="text-align:center">只看得到分享的這一趟，不能修改；想加什麼可以按「提建議」傳給行程主人。</p><p style="text-align:center;margin-top:10px"><a href="#" id="gout" class="muted">我是行程主人，用帳號登入</a></p></div>';
+  $('#gout').onclick=e=>{e.preventDefault();ls.del('tn-guest-sid');location.hash='';location.reload()};
+  const open=async pw=>{const r=await fetch('s-'+GSID+'.enc',{cache:'no-cache'}).catch(()=>null);if(!r||!r.ok)throw new Error(r&&r.status===404?'gone':'load');const e=await r.json();
+    const key=pw?await keyFromPw(pw,b64d(e.salt),e.iter):await importDek(b64d(saved));
+    const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(e.iv)},key,b64d(e.ct))));
+    if(pw&&$('#grem').checked)ls.set('tn-gk-'+GSID,b64e(await crypto.subtle.exportKey('raw',key)));
+    GUEST={sid:GSID,t:d.trip};DATA={trips:[d.trip]};SERVER=DATA.trips.slice();COUNTRIES=[];
+    addEventListener('hashchange',()=>route());setInterval(tick,15000);
+    if(location.hash.startsWith('#t/'+d.trip.id+'/'))route();else location.hash='#t/'+d.trip.id+'/days/0'};
+  const fail=x=>x&&x.message==='gone'?'這個分享已經關掉了，跟行程主人要新的連結。':x&&x.message==='load'?'連不上網路，連上後再試一次。':'分享密碼不對，再試一次。';
+  $('#gform').onsubmit=async ev=>{ev.preventDefault();const b=$('#gbtn');b.disabled=true;b.textContent='打開中…';$('#gerr').textContent='';
+    try{await open($('#gpw').value.trim())}catch(x){$('#gerr').textContent=fail(x);b.disabled=false;b.textContent='打開行程'}};
+  if(saved)open(null).catch(x=>{ls.del('tn-gk-'+GSID);$('#gerr').textContent=x&&x.message==='gone'?fail(x):''})}
+function sugForm(t,di){return'<form class="card addev sugf" id="sugf"><h3>💡 提建議給行程主人</h3><p class="muted" style="margin:0">想去的地方、想吃的店都可以。送出會打開分享（例如 LINE），傳給行程主人，由行程主人決定要不要加進去。</p>'+
+  '<label>哪一天<select id="sg_day"><option value="-1">哪天都可以</option>'+t.days.map((d,i)=>'<option value="'+i+'"'+(i===di?' selected':'')+'>'+esc(d.label)+' '+esc(d.title)+'</option>').join('')+'</select></label>'+
+  '<label>想去／想吃什麼<input id="sg_t" maxlength="60" required placeholder="例：望遠市場"></label><label>地點（地圖搜尋用，可空著）<input id="sg_q" maxlength="80"></label><label>為什麼推薦（可空著）<input id="sg_n" maxlength="150"></label>'+
+  '<label>你的名字<input id="sg_f" maxlength="20" required value="'+esc(ls.get('tn-guest-name')||'')+'"></label><button class="btn" type="submit">傳給行程主人</button><p class="muted" id="sg_m" aria-live="polite" style="word-break:break-all"></p></form>'}
+function sugBind(t){const f=$('#sugf');if(!f)return;f.onsubmit=async ev=>{ev.preventDefault();const o={v:1,trip:t.id,day:+$('#sg_day').value,t:$('#sg_t').value.trim(),q:$('#sg_q').value.trim(),n:$('#sg_n').value.trim(),f:$('#sg_f').value.trim()};if(!o.t||!o.f)return;ls.set('tn-guest-name',o.f);
+  const url=location.origin+location.pathname+'#sg='+b64u(JSON.stringify(o)),d=o.day>=0&&t.days[o.day]?t.days[o.day].label+' ':'',text='【旅行手帳・旅伴建議】'+o.f+'：'+d+o.t+(o.n?'（'+o.n+'）':'')+'\n點連結加進行程：';
+  try{if(navigator.share){await navigator.share({text,url});$('#sg_m').textContent='已打開分享。';f.reset();$('#sg_f').value=o.f;return}}catch(x){if(x&&x.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text+url);$('#sg_m').textContent='已複製，貼到 LINE 傳給行程主人。'}catch(x){$('#sg_m').textContent='複製這段傳給行程主人：'+text+url}}}
+function sugInbox(code){let o=null;try{o=JSON.parse(unb64u(code))}catch(e){}const t=o&&DATA.trips.find(x=>x.id===o.trip);
+  if(!o||!t||typeof o.t!=='string'){app.innerHTML=top('旅伴建議',1)+'<div class="card"><p>這個建議連結看不懂，可能被截斷了。</p></div>';return}
+  const d=o.day>=0&&t.days[o.day]?t.days[o.day]:null,S=v=>String(v||'').slice(0,160);
+  app.innerHTML=top('旅伴建議',1,t.color)+'<div class="card sugi"><small class="muted">'+esc(t.name)+'</small><h2>'+esc(S(o.t))+'</h2>'+(d?'<p>想排在 '+esc(d.label)+' '+esc(d.title)+'</p>':'<p>哪天都可以</p>')+(o.q?'<p class="muted">地點：'+esc(S(o.q))+'</p>':'')+(o.n?'<p>'+esc(S(o.n))+'</p>':'')+'<p class="muted">來自：'+esc(S(o.f).slice(0,20))+'</p>'+
+    '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="sgok" type="button">請 Claude 加進行程</button><button class="btn ghost" id="sgno" type="button">不要</button></div><p class="muted" id="sgm" aria-live="polite" style="margin-top:8px"></p></div>';
+  $('#sgno').onclick=()=>{location.hash='#t/'+t.id+'/home/0'};
+  $('#sgok').onclick=()=>{queue({kind:'note',key:'sug-'+Date.now().toString(36),note:'旅伴 '+S(o.f).slice(0,20)+' 建議：'+(d?d.label+' ':'')+S(o.t)+(o.q?'（地點：'+S(o.q)+'）':'')+(o.n?'。'+S(o.n):''),trip_id:t.id,trip_name:t.name});flush();
+    $('#sgok').disabled=true;$('#sgm').textContent=ls.get('tn-gh')?'已送出。跟 Claude 說「同步」就會排進去。':'已存在手機，設定同步後會送給 Claude。'}}
 function route(keep){
+  if(GUEST){const y=scrollY,t=GUEST.t,gm=location.hash.match(/^#t\/[a-z0-9-]+\/(days|places|food|go|say)\/(\d+)$/);TABS=null;trip(t,gm?gm[1]:'days',gm?Math.min(+gm[2],t.days.length-1):0);scrollTo(0,keep?y:0);return}
+  const sg=location.hash.match(/^#sg=([A-Za-z0-9_-]+)$/);if(sg){sugInbox(sg[1]);return}
   const y=scrollY,m=location.hash.match(/^#t\/([a-z0-9-]+)\/(home|days|places|food|go|book|opera|photos|alerts|lists|say|money)\/(\d+)$/);const t=m&&DATA.trips.find(x=>x.id===m[1]);
   const em=location.hash.match(/^#edit\/([a-z0-9-]+)$/),et=em&&DATA.trips.find(x=>x.id===em[1]&&x.local);
   TABS=null;if(t)trip(t,m[2],Math.min(+m[3],t.days.length-1));else if(location.hash==='#settings')settings();else if(location.hash==='#new')tripForm(null);else if(location.hash==='#visa')visaPage();else if(et)tripForm(et);else home();
