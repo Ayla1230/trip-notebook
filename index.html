@@ -1017,19 +1017,48 @@ function clockDay(tz){try{return new Intl.DateTimeFormat('zh-TW',{timeZone:tz,mo
 function tick(){app.querySelectorAll('[data-tz]').forEach(e=>{e.textContent=clockText(e.dataset.tz)});app.querySelectorAll('[data-tzd]').forEach(e=>{e.textContent=clockDay(e.dataset.tzd)})}
 // Flat travel-poster illustration in the trip's own color, used when the person has not set their own cover photo.
 function mixHex(a,b,p){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*p).toString(16).padStart(2,'0')).join('')}
+// City landmarks for the poster, drawn from simple shapes. x is the center; the ground line is y 160.
+const LM={
+  seoulTower:x=>'<path d="M'+(x-24)+' 162 Q'+x+' 128 '+(x+24)+' 162Z"/><rect x="'+(x-2.5)+'" y="96" width="5" height="54"/><ellipse cx="'+x+'" cy="98" rx="9" ry="5"/><rect x="'+(x-1)+'" y="70" width="2" height="28"/>',
+  lotte:x=>'<path d="M'+(x-8)+' 162 L'+(x+8)+' 162 L'+(x+2.5)+' 74 L'+x+' 64 L'+(x-2.5)+' 74Z"/>',
+  palace:x=>'<rect x="'+(x-24)+'" y="136" width="48" height="26"/><path d="M'+(x-38)+' 140 L'+(x-28)+' 127 L'+(x+28)+' 127 L'+(x+38)+' 140 Q'+x+' 132 '+(x-38)+' 140Z"/><rect x="'+(x-16)+'" y="118" width="32" height="10"/><path d="M'+(x-26)+' 121 L'+(x-17)+' 110 L'+(x+17)+' 110 L'+(x+26)+' 121 Q'+x+' 115 '+(x-26)+' 121Z"/>',
+  stephansdom:x=>'<rect x="'+(x-12)+'" y="120" width="28" height="42"/><path d="M'+(x-12)+' 121 L'+(x+2)+' 102 L'+(x+16)+' 121Z"/><rect x="'+(x-22)+'" y="100" width="10" height="62"/><path d="M'+(x-22)+' 101 L'+(x-17)+' 52 L'+(x-12)+' 101Z"/>',
+  riesenrad:x=>{let g='<g stroke="currentColor" fill="none" stroke-width="2.5"><circle cx="'+x+'" cy="114" r="25"/>';for(let i=0;i<6;i++){const a=i*Math.PI/3;g+='<line x1="'+x+'" y1="114" x2="'+(x+25*Math.cos(a)).toFixed(1)+'" y2="'+(114+25*Math.sin(a)).toFixed(1)+'" stroke-width="1.2"/>'}
+    g+='<line x1="'+x+'" y1="114" x2="'+(x-13)+'" y2="162"/><line x1="'+x+'" y1="114" x2="'+(x+13)+'" y2="162"/></g>';for(let i=0;i<10;i++){const a=i*Math.PI/5;g+='<rect x="'+(x+27*Math.cos(a)-2.5).toFixed(1)+'" y="'+(114+27*Math.sin(a)-2).toFixed(1)+'" width="5" height="5" rx="1"/>'}return g},
+  parliament:x=>'<rect x="'+(x-40)+'" y="136" width="80" height="26"/><circle cx="'+x+'" cy="132" r="12"/><path d="M'+(x-2)+' 122 L'+x+' 102 L'+(x+2)+' 122Z"/>'+[-34,-24,24,34].map(d=>'<path d="M'+(x+d-3)+' 137 L'+(x+d)+' 120 L'+(x+d+3)+' 137Z"/>').join(''),
+  tyn:x=>'<rect x="'+(x-11)+'" y="112" width="8" height="50"/><rect x="'+(x+3)+'" y="112" width="8" height="50"/><path d="M'+(x-12)+' 113 L'+(x-7)+' 88 L'+(x-2)+' 113Z"/><path d="M'+(x+2)+' 113 L'+(x+7)+' 88 L'+(x+12)+' 113Z"/><rect x="'+(x-5)+'" y="128" width="10" height="34"/>',
+  harbour:x=>'<rect x="'+(x-3)+'" y="96" width="6" height="66"/><ellipse cx="'+x+'" cy="95" rx="11" ry="5"/>',
+  sails:(x,W)=>'<rect x="'+(x-4)+'" y="150" width="56" height="12"/>'+[0,1,2,3,4].map(i=>'<path fill="'+W+'" d="M'+(x+i*10)+' 151 L'+(x+i*10+5)+' 136 L'+(x+i*10+10)+' 151Z"/>').join(''),
+  glass:(x,n)=>Array.from({length:n},(_,i)=>'<rect x="'+(x+i*13)+'" y="'+(118+((i*37)%5)*6)+'" width="10" height="'+(44-((i*37)%5)*6)+'" rx="1"/>').join(''),
+  tokyoTower:x=>'<path d="M'+(x-14)+' 162 L'+(x+14)+' 162 L'+(x+3)+' 100 L'+(x+1.5)+' 76 L'+(x-1.5)+' 76 L'+(x-3)+' 100Z"/><rect x="'+(x-8)+'" y="118" width="16" height="4"/><rect x="'+(x-5)+'" y="97" width="10" height="3"/>',
+  skytree:x=>'<path d="M'+(x-7)+' 162 L'+(x+7)+' 162 L'+(x+2)+' 70 L'+x+' 48 L'+(x-2)+' 70Z"/><ellipse cx="'+x+'" cy="100" rx="6" ry="3"/><ellipse cx="'+x+'" cy="80" rx="4" ry="2"/>',
+  eiffel:x=>'<path d="M'+(x-18)+' 162 Q'+(x-6)+' 130 '+(x-3)+' 92 L'+(x-1)+' 64 L'+(x+1)+' 64 L'+(x+3)+' 92 Q'+(x+6)+' 130 '+(x+18)+' 162 L'+(x+9)+' 162 Q'+x+' 146 '+(x-9)+' 162Z"/><rect x="'+(x-8)+'" y="126" width="16" height="3"/>',
+  bigben:(x,W)=>'<rect x="'+(x-6)+'" y="96" width="12" height="66"/><circle cx="'+x+'" cy="104" r="4" fill="'+W+'"/><path d="M'+(x-6)+' 96 L'+x+' 74 L'+(x+6)+' 96Z"/>'};
+function sceneOf(t){const k=[t.city,t.name,...(t.countries||[])].join(' '),has=re=>re.test(k);
+  if(has(/首爾|韓國/)&&has(/東京|日本/))return{far:'fuji',near:[['skytree',230],['tokyoTower',262],['seoulTower',310]]};
+  if(has(/首爾|韓國|釜山/))return{near:[['palace',212],['seoulTower',282],['lotte',330]]};
+  if(has(/東京|日本|大阪|京都/))return{far:'fuji',near:[['tokyoTower',250],['skytree',318]]};
+  if(has(/維也納|奧地利/))return{near:[['riesenrad',200],['stephansdom',262]].concat(has(/匈牙利|布達佩斯/)?[['parliament',320]]:has(/捷克|布拉格/)?[['tyn',318]]:[])};
+  if(has(/布拉格|捷克/))return{near:[['tyn',240],['parliament',310]]};
+  if(has(/溫哥華|加拿大/))return{far:'peaks',near:[['harbour',228],['sails',250],['glass',[306,4]]]};
+  if(has(/巴黎|法國/))return{near:[['eiffel',270]]};if(has(/倫敦|英國/))return{near:[['bigben',270]]};return null}
 function poster(t){const c=/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#8FC0DA',W='#FFFEFA',K='#3B302B';let sd=0;for(const ch of String(t.id))sd=(sd*31+ch.charCodeAt(0))%2147483647;
   const r=()=>(sd=(sd*16807)%2147483647)/2147483647,hill=(y,amp,n)=>{let d='M0 '+y;for(let i=1;i<=n;i++){const x=400*i/n,cx=x-200/n;d+=' Q'+cx.toFixed(1)+' '+(y-amp*(.4+r())).toFixed(1)+' '+x.toFixed(1)+' '+(y+amp*(r()-.5)*.5).toFixed(1)}return d+' L400 220 L0 220Z'};
+  const sc=sceneOf(t),F=mixHex(c,W,.38);let far='';
+  if(sc&&sc.far==='fuji')far='<path d="M120 160 L206 92 Q218 84 230 92 L316 160Z" fill="'+mixHex(c,W,.62)+'"/><path d="M192 103 L206 92 Q218 84 230 92 L244 103 L234 99 L224 105 L214 99 L204 105Z" fill="'+W+'"/>';
+  if(sc&&sc.far==='peaks')far='<path d="M110 160 L170 98 L200 124 L244 84 L290 122 L318 104 L380 160Z" fill="'+mixHex(c,W,.62)+'"/><path d="M160 108 L170 98 L180 108 L172 105Z M232 96 L244 84 L256 96 L247 92 L240 97Z M310 110 L318 104 L326 110Z" fill="'+W+'"/>';
   let city='';let x=170+r()*30;const B=158;while(x<350){const w=12+r()*12,hh=14+r()*26,k=Math.floor(r()*4),X=x.toFixed(1),T=(B-hh).toFixed(1);
     city+='<rect x="'+X+'" y="'+T+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1.5"/>';
     if(k===1)city+='<path d="M'+(x-1.5).toFixed(1)+' '+T+' L'+(x+w/2).toFixed(1)+' '+(B-hh-w*.6).toFixed(1)+' L'+(x+w+1.5).toFixed(1)+' '+T+'Z"/>';
     else if(k===2)city+='<circle cx="'+(x+w/2).toFixed(1)+'" cy="'+T+'" r="'+(w/2).toFixed(1)+'"/>';
     else if(k===3)city+='<path d="M'+(x+w/2-3).toFixed(1)+' '+T+' L'+(x+w/2).toFixed(1)+' '+(B-hh-16).toFixed(1)+' L'+(x+w/2+3).toFixed(1)+' '+T+'Z"/>';
     x+=w+3+r()*6}
+  if(sc)city='<g transform="translate(0 -8)" color="'+F+'">'+sc.near.map(([n,a])=>n==='glass'?LM.glass(a[0],a[1]):LM[n](a,W)).join('')+'</g>';
   const cl=(cx,cy,k)=>'<g fill="'+W+'" opacity=".85"><rect x="'+(cx-22*k)+'" y="'+cy+'" width="'+44*k+'" height="'+12*k+'" rx="'+6*k+'"/><circle cx="'+(cx-4*k)+'" cy="'+cy+'" r="'+10*k+'"/><circle cx="'+(cx+9*k)+'" cy="'+(cy+3*k)+'" r="'+7*k+'"/></g>';
   const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+mixHex(c,W,.72)+'"/><stop offset="1" stop-color="'+mixHex(c,W,.88)+'"/></linearGradient></defs>'+
-    '<rect width="400" height="220" fill="url(#s)"/><circle cx="'+(250+r()*60).toFixed(0)+'" cy="96" r="30" fill="'+mixHex('#F6C66B',W,.25)+'"/>'+cl(200+r()*40,30+r()*12,.9)+cl(330+r()*40,58+r()*14,.65)+
+    '<rect width="400" height="220" fill="url(#s)"/><circle cx="'+(250+r()*60).toFixed(0)+'" cy="'+(sc&&sc.far?66:96)+'" r="30" fill="'+mixHex('#F6C66B',W,.25)+'"/>'+cl(200+r()*40,30+r()*12,.9)+cl(330+r()*40,58+r()*14,.65)+
     '<path d="M196 150 Q290 '+(18+r()*16).toFixed(0)+' 392 74" fill="none" stroke="'+mixHex(c,K,.35)+'" stroke-width="2" stroke-dasharray="6 7" opacity=".55"/>'+
-    '<path d="'+hill(150,46,3)+'" fill="'+mixHex(c,W,.55)+'"/><g fill="'+mixHex(c,W,.38)+'">'+city+'</g><path d="'+hill(172,30,4)+'" fill="'+mixHex(c,W,.18)+'"/><path d="'+hill(196,18,5)+'" fill="'+c+'"/></svg>';
+    far+'<path d="'+hill(sc?158:150,sc?30:46,3)+'" fill="'+mixHex(c,W,.55)+'"/><g fill="'+F+'">'+city+'</g><path d="'+hill(sc?180:172,sc?20:30,4)+'" fill="'+mixHex(c,W,.18)+'"/><path d="'+hill(196,18,5)+'" fill="'+c+'"/></svg>';
   return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 function tripHome(t){
   const d=dleft(t),fmt=n=>Math.round(n/1000).toLocaleString('en-US')+',000';
