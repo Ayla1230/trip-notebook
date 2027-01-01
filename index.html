@@ -210,6 +210,27 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tc small{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc em{font-style:normal;font-family:var(--round);font-size:13px;color:var(--acc);margin-top:6px}
 .tc:active,.nxh:active{transform:scale(.985)}
+.addb{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--card);color:var(--acc);border:2px solid #FFFEFA;box-shadow:0 2px 8px rgba(120,80,50,.18)}
+.addb svg{width:22px;height:22px}.addb:active{transform:scale(.94)}
+.tln{padding:6px 0}
+.tlp{display:flex;flex-direction:column;gap:12px;position:relative}
+.tlr{display:grid;grid-template-columns:44px 14px minmax(0,1fr);align-items:center;gap:0 10px;position:relative}
+.tlr+.tlr::before{content:'';position:absolute;left:60px;top:calc(-50% - 6px);height:calc(100% + 12px);border-left:2px dashed color-mix(in srgb,var(--c) 45%,var(--line));z-index:0}
+.tlr .tld{font-size:16px}
+.tlr>i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,#FFFEFA);position:relative;z-index:1}
+.tlr .pass{filter:drop-shadow(0 4px 10px rgba(120,80,50,.10))}
+.pass.sm{--s:72px}.pass.sm .pm{padding:10px 10px 10px 14px;border-left-width:6px}.pass.sm .pm b{font-size:20px}.pass.sm .pm .nm{font-size:12.5px}
+.pass.sm .ps{margin:10px 0}.pass.sm .ps b{font-size:22px;margin-bottom:2px}
+.tli{display:grid;grid-template-columns:52px 14px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:10px 16px 10px 12px;text-decoration:none;color:var(--ink);position:relative}
+.tld{font-family:var(--round);font-size:17px;text-align:right;line-height:1.15}.tld small{display:block;font-size:11px;color:var(--ink2)}
+.tli i{width:14px;height:14px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 30%,#FFFEFA);position:relative;z-index:1}
+.tli+.tli::before{content:'';position:absolute;left:80px;top:-14px;height:28px;border-left:2px dashed var(--line)}
+.tli b{display:block;font-family:var(--round);font-weight:400;font-size:18px}.tli div small{display:block;font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tli em{font-style:normal;font-family:var(--round);font-size:14px;color:var(--acc);white-space:nowrap}
+.phs .phc{flex:0 0 min(62%,260px);scroll-snap-align:start;position:relative;border-radius:20px;overflow:hidden;color:#fff;text-decoration:none;box-shadow:0 4px 12px rgba(120,80,50,.12)}
+.phc img{display:block;width:100%;height:160px;object-fit:cover;background:color-mix(in srgb,var(--c) 55%,#fff)}
+.phc .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;background:linear-gradient(180deg,rgba(30,22,18,0) 35%,rgba(30,22,18,.6))}
+.phc small{font-size:12px;opacity:.92}.phc b{font-family:var(--round);font-weight:400;font-size:24px;line-height:1.2}.phc span{font-size:13px;opacity:.95}
 [data-trip]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .pinb{position:absolute;top:12px;left:12px;font-size:18px;background:rgba(255,254,250,.93);border-radius:12px;padding:2px 7px}
 .hsheet{position:fixed;inset:0;z-index:40;background:rgba(30,22,18,.35);display:flex;align-items:flex-end;justify-content:center;animation:fadein .15s}
@@ -837,7 +858,7 @@ function home(){
   const up=DATA.trips.filter(t=>dleft(t)!=null&&dleft(t)>-t.days.length).sort((a,b)=>a.start<b.start?-1:1),nx=up[0];
   let rest=DATA.trips.filter(t=>t!==nx).sort((a,b)=>(a.start||'9')<(b.start||'9')?-1:(a.start||'9')>(b.start||'9')?1:0);
   const href=t=>'#t/'+esc(t.id)+'/home/0';
-  let h0='<div class="hd"><div><small>'+(now.getMonth()+1)+' 月 '+now.getDate()+' 日・星期'+W[now.getDay()]+(navigator.onLine?'':'・離線')+'</small><h1>'+(ls.get('tn-name')?'嗨，'+esc(ls.get('tn-name')):'旅行手帳')+'</h1></div>'+avatar()+'</div>'+
+  let h0='<div class="hd"><div><small>'+(now.getMonth()+1)+' 月 '+now.getDate()+' 日・星期'+W[now.getDay()]+(navigator.onLine?'':'・離線')+'</small><h1>'+(ls.get('tn-name')?'嗨，'+esc(ls.get('tn-name')):'旅行手帳')+'</h1></div><a class="addb" href="#new" aria-label="新增旅程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>'+avatar()+'</div>'+
    '<label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg><input id="q" type="search" placeholder="搜尋旅程、景點、美食、預約、國家" enterkeyhint="search" autocomplete="off" aria-label="搜尋"><button type="button" id="qx" hidden>取消</button></label><div id="qr" class="qr" hidden></div>';
   let h='';const soon=[];DATA.trips.forEach(t=>{const n=nextRem(t);if(n&&n.at-Date.now()<864e5)soon.push([t,n])});
   if(soon.length)h+='<p class="lbl">快到了</p>'+soon.map(([t,n])=>'<a class="card nextr" href="#t/'+esc(t.id)+'/alerts/0"><span class="bell">⏰</span><div><small>'+esc(t.name)+'・'+esc(KIND[n.r.kind]||'')+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b></div><span class="left">'+leftTxt(n.at-Date.now())+'</span></a>').join('');
@@ -858,13 +879,12 @@ function home(){
   const upc=[];DATA.trips.forEach(t=>rems(t).forEach(r=>{const at=remAt(t,r);if(at&&at-Date.now()>=864e5)upc.push([t,r,at])}));upc.sort((a,b)=>a[2]-b[2]);
   if(upc.length)h+='<p class="lbl">接下來要做</p><div class="card upl">'+upc.slice(0,3).map(([t,r,at])=>'<a href="#t/'+esc(t.id)+'/alerts/0" style="--c:'+esc(t.color)+'"><i></i><div><b>'+esc(remTitle(r))+'</b><small>'+esc(t.name)+'・'+new Date(at).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric'})+'</small></div><span>'+leftTxt(at-Date.now())+'</span></a>').join('')+'</div>';
   const dated=rest.filter(t=>dleft(t)!=null&&dleft(t)>-t.days.length),wish=rest.filter(t=>dleft(t)==null),past=rest.filter(t=>dleft(t)!=null&&dleft(t)<=-t.days.length);
-  if(dated.length)h+='<p class="lbl">'+(nx?'之後的旅程':'旅程')+'</p><div class="hs">'+dated.map(tc).join('')+'</div>';
+  if(dated.length)h+='<p class="lbl">'+(nx?'之後的旅程':'旅程')+'</p>'+laterTrips(dated);
   if(wish.length)h+='<p class="lbl">還沒定日期</p><div class="wl">'+wish.map(tc).join('')+'</div>';
   if(past.length)h+='<p class="lbl">去過的</p><div class="wl">'+past.map(tc).join('')+'</div>';
   h+=''+
-    (idList('tn-hidden').length?'<p class="muted foot">已刪除 '+idList('tn-hidden').length+' 趟，等 Claude 同步・<a href="#" id="unhide" class="map">全部復原</a></p>':'')+'<p class="muted foot">長按旅程可以釘選或刪除。沒有網路也能看行程；地圖連結需要網路。清單和記帳只存在這支手機裡。按右下角 ＋ 可以新增旅程。</p><div class="pad-fab"></div>'+
-    '<a class="fab" href="#new" aria-label="新增旅程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>';
-  app.innerHTML=h0+'<div id="hm">'+h+'</div>';bindHold();
+    (idList('tn-hidden').length?'<p class="muted foot">已刪除 '+idList('tn-hidden').length+' 趟，等 Claude 同步・<a href="#" id="unhide" class="map">全部復原</a></p>':'')+'<p class="muted foot">長按旅程可以釘選或刪除。沒有網路也能看行程；地圖連結需要網路。清單和記帳只存在這支手機裡。按右上角 ＋ 可以新增旅程。</p>';
+  app.innerHTML=h0+'<div id="hm">'+h+'</div>';bindHold();laterPhotos(dated);
   if($('#unhide'))$('#unhide').onclick=e=>{e.preventDefault();const H=idList('tn-hidden');ls.del('tn-hidden');ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>!H.some(id=>x.key==='del-'+id))));mergeLocal();route()};
   if(nx&&$('#nximg'))pTx('readonly',st=>pReq(st.get('hero-'+nx.id))).then(async r=>{const im=$('#nximg');if(r&&im){if(HURL)URL.revokeObjectURL(HURL);HURL=await pDec(r.iv,r.ct);im.src=HURL}}).catch(()=>{});
   const q=$('#q'),qr=$('#qr'),hm=$('#hm'),qx=$('#qx');const sv=sessionStorage.getItem('tn-q')||'';
@@ -872,6 +892,13 @@ function home(){
   q.oninput=run;q.onfocus=()=>{qx.hidden=false};q.onblur=()=>setTimeout(()=>{if(!q.value.trim())qx.hidden=true},150);
   qx.onclick=()=>{q.value='';run();q.blur();qx.hidden=true};if(sv){q.value=sv;run()}
 }
+function laterTrips(L){const st=ls.get('tn-upl')||'tlbp',href=t=>'#t/'+esc(t.id)+'/home/0',dl=t=>{const d=dleft(t);return d>0?d+' 天後':'旅行中'};
+  if(st==='bp')return'<div class="passes">'+L.map(t=>'<a class="pass" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><div class="pm"><div class="top2"><span class="fl">'+esc(t.flag||'')+'</span>'+esc(t.code||'')+'</div><b>'+esc(t.city||t.name)+'</b><div class="nm">'+esc(t.name)+'・'+esc(t.dates)+'</div></div><div class="ps">'+stub(t)+'</div></a>').join('')+'</div>';
+  if(st==='tlbp')return'<div class="tlp">'+L.map(t=>{const s=startOf(t),d=dleft(t);return'<div class="tlr" style="--c:'+esc(t.color)+'"><span class="tld">'+(s?+s.slice(5,7)+'/'+ +s.slice(8,10):'')+'<small>'+(s?s.slice(0,4):'')+'</small></span><i></i>'+
+    '<a class="pass sm" data-trip="'+esc(t.id)+'" href="'+href(t)+'"><div class="pm"><div class="top2"><span class="fl">'+esc(t.flag||'')+'</span>'+esc(t.code||'')+'</div><b>'+esc(t.city||t.name)+'</b><div class="nm">'+esc(t.name)+'・'+t.days.length+' 天</div></div><div class="ps">'+(d>0?'<b>'+d+'</b><small>天後</small>':'<b>✈</b><small>旅行中</small>')+'</div></a></div>'}).join('')+'</div>';
+  if(st==='ph')return'<div class="hs phs">'+L.map(t=>'<a class="phc" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><img data-hero="'+esc(t.id)+'" src="'+esc(t.hero||DATA.hero||'')+'" alt=""><div class="ov"><small>'+esc(t.flag||'')+' '+esc(t.name)+'</small><b>'+esc(t.city||t.name)+'</b><span>'+esc(dl(t))+'</span></div></a>').join('')+'</div>';
+  return'<div class="card tln">'+L.map(t=>{const s=startOf(t);return'<a class="tli" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><span class="tld">'+(s?+s.slice(5,7)+'/'+ +s.slice(8,10):'')+'<small>'+(s?s.slice(0,4):'')+'</small></span><i></i><div><b>'+esc(t.flag||'')+' '+esc(t.city||t.name)+'</b><small>'+esc(t.name)+'・'+t.days.length+' 天</small></div><em>'+esc(dl(t))+'</em></a>'}).join('')+'</div>'}
+function laterPhotos(L){app.querySelectorAll('img[data-hero]').forEach(im=>{pTx('readonly',st=>pReq(st.get('hero-'+im.dataset.hero))).then(async r=>{if(r)im.src=URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},KEY,r.ct)],{type:'image/jpeg'}))}).catch(()=>{})})}
 function bindHold(){let tm=null,fired=false,x0=0,y0=0;
   app.querySelectorAll('[data-trip]').forEach(a=>{
     a.addEventListener('touchstart',e=>{fired=false;x0=e.touches[0].clientX;y0=e.touches[0].clientY;tm=setTimeout(()=>{fired=true;if(navigator.vibrate)navigator.vibrate(12);holdSheet(a.dataset.trip)},480)},{passive:true});
