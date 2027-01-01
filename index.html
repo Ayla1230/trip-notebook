@@ -183,6 +183,7 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .nxh img{display:block;width:100%;height:220px;object-fit:cover;background:color-mix(in srgb,var(--c) 50%,#fff)}
 .nxh .ov{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:16px 18px;background:linear-gradient(180deg,rgba(30,22,18,0) 30%,rgba(30,22,18,.62))}
 .nxh .ov small{font-size:13.5px;opacity:.92}.nxh .ov h2{font-family:var(--round);font-size:34px;line-height:1.15;margin:2px 0;color:#fff}.nxh .ov span{font-size:14px;opacity:.92}
+.nxh.pst .ov{justify-content:flex-start;background:none;color:var(--ink);padding-top:18px}.nxh.pst .ov h2{color:var(--ink)}.nxh.pst .ov small,.nxh.pst .ov span{color:var(--ink2);opacity:1}
 .nxh .cd{position:absolute;top:12px;right:12px;min-width:64px;text-align:center;padding:6px 12px 7px;border-radius:18px;background:rgba(255,254,250,.93);color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.12)}
 .nxh .cd b{display:block;font-family:var(--round);font-size:28px;line-height:1.1;color:var(--acc)}.nxh .cd small{font-size:11.5px;color:var(--ink2)}
 .nxs{display:flex;border-bottom:1.5px solid var(--line)}
@@ -672,7 +673,7 @@ async function heroLoad(t){const img=$('#heroimg');if(!img)return;let r=null;try
   const menu=$('#hmenu'),btn=$('#hedit'),close=()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false')};
   btn.onclick=ev=>{ev.stopPropagation();if($('#hdef').hidden){$('#hfile').click();return}const o=menu.hidden;menu.hidden=!o;btn.setAttribute('aria-expanded',o)};
   $('#hpick').onclick=()=>{close();$('#hfile').click()};
-  $('#hdef').onclick=async()=>{close();await pTx('readwrite',st=>st.delete('hero-'+t.id));if(HURL){URL.revokeObjectURL(HURL);HURL=null}img.src=t.hero||DATA.hero;if(cr)cr.hidden=false;$('#hdef').hidden=true};
+  $('#hdef').onclick=async()=>{close();await pTx('readwrite',st=>st.delete('hero-'+t.id));if(HURL){URL.revokeObjectURL(HURL);HURL=null}img.src=poster(t);if(cr)cr.hidden=false;$('#hdef').hidden=true};
   if(HCLOSE)document.removeEventListener('click',HCLOSE);HCLOSE=ev=>{if(!menu.hidden&&!ev.target.closest('#hmenu'))close()};document.addEventListener('click',HCLOSE);
   $('#hfile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;btn.disabled=true;
     try{const s2=await pShrink(f,1400,.82),e=await pEnc(s2.blob);await pTx('readwrite',st=>st.put({id:'hero-'+t.id,trip:'#hero',iv:e.iv,ct:e.ct,w:s2.w,h:s2.h,added:Date.now()}));
@@ -871,7 +872,7 @@ function home(){
     let rate={...(nx.rate||{})};try{Object.assign(rate,JSON.parse(ls.get('tn-rate-'+nx.id)||'{}'))}catch(e){}
     const fc=(nx.cur||[]).find(c=>c!=='TWD'),SYM={KRW:'₩',JPY:'¥',EUR:'€',USD:'US$',CAD:'C$',GBP:'£',CHF:'CHF ',CZK:'Kč '},per=fc&&rate[fc]?(rate[fc]<.1?1000:rate[fc]<1?100:1):0;
     const d=dleft(nx),cd=d==null?'<small>日期未定</small>':d>0?'<b>'+d+'</b><small>天後出發</small>':'<b>✈</b><small>旅行中</small>';
-    h+='<p class="lbl">下一趟</p><div class="card nxc" style="--c:'+esc(nx.color)+'"><a class="nxh" data-trip="'+esc(nx.id)+'" href="'+href(nx)+'">'+(idList('tn-pin').includes(nx.id)?'<span class="pinb" aria-label="已釘選">📌</span>':'')+'<img id="nximg" src="'+esc(nx.hero||DATA.hero||'')+'" alt=""><div class="ov"><small>'+esc(nx.flag||'')+' '+esc(nx.name)+'</small><h2>'+esc(nx.city||nx.name)+'</h2><span>'+esc(nx.dates)+'</span></div><div class="cd">'+cd+'</div></a>'+
+    h+='<p class="lbl">下一趟</p><div class="card nxc" style="--c:'+esc(nx.color)+'"><a class="nxh pst" data-trip="'+esc(nx.id)+'" href="'+href(nx)+'">'+(idList('tn-pin').includes(nx.id)?'<span class="pinb" aria-label="已釘選">📌</span>':'')+'<img id="nximg" src="'+esc(poster(nx))+'" alt=""><div class="ov"><small>'+esc(nx.flag||'')+' '+esc(nx.name)+'</small><h2>'+esc(nx.city||nx.name)+'</h2><span>'+esc(nx.dates)+'</span></div><div class="cd">'+cd+'</div></a>'+
       '<div class="nxs">'+(pl?'<a href="#t/'+esc(nx.id)+'/lists/0"><small>出發前準備</small><b>'+pc+' / '+pn+'</b><i style="--p:'+(pn?Math.round(pc/pn*100):0)+'%"></i></a>':'')+
       (nx.tz?'<div><small>'+esc(nx.city||'當地')+'現在</small><b data-tz="'+esc(nx.tz)+'">'+clockText(nx.tz)+'</b></div>':'')+
       (per?'<a href="#t/'+esc(nx.id)+'/money/0"><small>匯率</small><b>'+esc((SYM[fc]||fc+' ')+per.toLocaleString('en-US'))+'<span>≈ NT$'+(Math.round(rate[fc]*per*10)/10)+'</span></b></a>':'')+'</div>'+
@@ -886,7 +887,7 @@ function home(){
     (idList('tn-hidden').length?'<p class="muted foot">已刪除 '+idList('tn-hidden').length+' 趟，等 Claude 同步・<a href="#" id="unhide" class="map">全部復原</a></p>':'')+'<p class="muted foot">長按旅程可以釘選或刪除。沒有網路也能看行程；地圖連結需要網路。清單和記帳只存在這支手機裡。按右上角 ＋ 可以新增旅程。</p>';
   app.innerHTML=h0+'<div id="hm">'+h+'</div>';bindHold();laterPhotos(dated);
   if($('#unhide'))$('#unhide').onclick=e=>{e.preventDefault();const H=idList('tn-hidden');ls.del('tn-hidden');ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>!H.some(id=>x.key==='del-'+id))));mergeLocal();route()};
-  if(nx&&$('#nximg'))pTx('readonly',st=>pReq(st.get('hero-'+nx.id))).then(async r=>{const im=$('#nximg');if(r&&im){if(HURL)URL.revokeObjectURL(HURL);HURL=await pDec(r.iv,r.ct);im.src=HURL}}).catch(()=>{});
+  if(nx&&$('#nximg'))pTx('readonly',st=>pReq(st.get('hero-'+nx.id))).then(async r=>{const im=$('#nximg');if(r&&im){if(HURL)URL.revokeObjectURL(HURL);HURL=await pDec(r.iv,r.ct);im.src=HURL;im.parentNode.classList.remove('pst')}}).catch(()=>{});
   const q=$('#q'),qr=$('#qr'),hm=$('#hm'),qx=$('#qx');const sv=sessionStorage.getItem('tn-q')||'';
   const run=()=>{const v=q.value.trim();try{sessionStorage.setItem('tn-q',v)}catch(e){}qx.hidden=!v&&document.activeElement!==q;if(!v){qr.hidden=true;hm.hidden=false;return}hm.hidden=true;qr.hidden=false;qr.innerHTML=searchView(v)};
   q.oninput=run;q.onfocus=()=>{qx.hidden=false};q.onblur=()=>setTimeout(()=>{if(!q.value.trim())qx.hidden=true},150);
@@ -896,7 +897,7 @@ function laterTrips(L){const st=ls.get('tn-upl')||'tlbp',href=t=>'#t/'+esc(t.id)
   if(st==='bp')return'<div class="passes">'+L.map(t=>'<a class="pass" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><div class="pm"><div class="top2"><span class="fl">'+esc(t.flag||'')+'</span>'+esc(t.code||'')+'</div><b>'+esc(t.city||t.name)+'</b><div class="nm">'+esc(t.name)+'・'+esc(t.dates)+'</div></div><div class="ps">'+stub(t)+'</div></a>').join('')+'</div>';
   if(st==='tlbp')return'<div class="tlp">'+L.map(t=>{const s=startOf(t),d=dleft(t);return'<div class="tlr" style="--c:'+esc(t.color)+'"><span class="tld">'+(s?+s.slice(5,7)+'/'+ +s.slice(8,10):'')+'<small>'+(s?s.slice(0,4):'')+'</small></span><i></i>'+
     '<a class="pass sm" data-trip="'+esc(t.id)+'" href="'+href(t)+'"><div class="pm"><div class="top2"><span class="fl">'+esc(t.flag||'')+'</span>'+esc(t.code||'')+'</div><b>'+esc(t.city||t.name)+'</b><div class="nm">'+esc(t.name)+'・'+t.days.length+' 天</div></div><div class="ps">'+(d>0?'<b>'+d+'</b><small>天後</small>':'<b>✈</b><small>旅行中</small>')+'</div></a></div>'}).join('')+'</div>';
-  if(st==='ph')return'<div class="hs phs">'+L.map(t=>'<a class="phc" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><img data-hero="'+esc(t.id)+'" src="'+esc(t.hero||DATA.hero||'')+'" alt=""><div class="ov"><small>'+esc(t.flag||'')+' '+esc(t.name)+'</small><b>'+esc(t.city||t.name)+'</b><span>'+esc(dl(t))+'</span></div></a>').join('')+'</div>';
+  if(st==='ph')return'<div class="hs phs">'+L.map(t=>'<a class="phc" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><img data-hero="'+esc(t.id)+'" src="'+esc(poster(t))+'" alt=""><div class="ov"><small>'+esc(t.flag||'')+' '+esc(t.name)+'</small><b>'+esc(t.city||t.name)+'</b><span>'+esc(dl(t))+'</span></div></a>').join('')+'</div>';
   return'<div class="card tln">'+L.map(t=>{const s=startOf(t);return'<a class="tli" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><span class="tld">'+(s?+s.slice(5,7)+'/'+ +s.slice(8,10):'')+'<small>'+(s?s.slice(0,4):'')+'</small></span><i></i><div><b>'+esc(t.flag||'')+' '+esc(t.city||t.name)+'</b><small>'+esc(t.name)+'・'+t.days.length+' 天</small></div><em>'+esc(dl(t))+'</em></a>'}).join('')+'</div>'}
 function laterPhotos(L){app.querySelectorAll('img[data-hero]').forEach(im=>{pTx('readonly',st=>pReq(st.get('hero-'+im.dataset.hero))).then(async r=>{if(r)im.src=URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:r.iv},KEY,r.ct)],{type:'image/jpeg'}))}).catch(()=>{})})}
 function bindHold(){let tm=null,fired=false,x0=0,y0=0;
@@ -1014,10 +1015,26 @@ function settings(){
 function clockText(tz){try{return new Intl.DateTimeFormat('zh-TW',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date())}catch(e){return'--:--'}}
 function clockDay(tz){try{return new Intl.DateTimeFormat('zh-TW',{timeZone:tz,month:'numeric',day:'numeric',weekday:'short'}).format(new Date())}catch(e){return''}}
 function tick(){app.querySelectorAll('[data-tz]').forEach(e=>{e.textContent=clockText(e.dataset.tz)});app.querySelectorAll('[data-tzd]').forEach(e=>{e.textContent=clockDay(e.dataset.tzd)})}
+// Flat travel-poster illustration in the trip's own color, used when the person has not set their own cover photo.
+function mixHex(a,b,p){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16)),A=h(a),B=h(b);return'#'+A.map((v,i)=>Math.round(v+(B[i]-v)*p).toString(16).padStart(2,'0')).join('')}
+function poster(t){const c=/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#8FC0DA',W='#FFFEFA',K='#3B302B';let sd=0;for(const ch of String(t.id))sd=(sd*31+ch.charCodeAt(0))%2147483647;
+  const r=()=>(sd=(sd*16807)%2147483647)/2147483647,hill=(y,amp,n)=>{let d='M0 '+y;for(let i=1;i<=n;i++){const x=400*i/n,cx=x-200/n;d+=' Q'+cx.toFixed(1)+' '+(y-amp*(.4+r())).toFixed(1)+' '+x.toFixed(1)+' '+(y+amp*(r()-.5)*.5).toFixed(1)}return d+' L400 220 L0 220Z'};
+  let city='';let x=170+r()*30;const B=158;while(x<350){const w=12+r()*12,hh=14+r()*26,k=Math.floor(r()*4),X=x.toFixed(1),T=(B-hh).toFixed(1);
+    city+='<rect x="'+X+'" y="'+T+'" width="'+w.toFixed(1)+'" height="'+hh.toFixed(1)+'" rx="1.5"/>';
+    if(k===1)city+='<path d="M'+(x-1.5).toFixed(1)+' '+T+' L'+(x+w/2).toFixed(1)+' '+(B-hh-w*.6).toFixed(1)+' L'+(x+w+1.5).toFixed(1)+' '+T+'Z"/>';
+    else if(k===2)city+='<circle cx="'+(x+w/2).toFixed(1)+'" cy="'+T+'" r="'+(w/2).toFixed(1)+'"/>';
+    else if(k===3)city+='<path d="M'+(x+w/2-3).toFixed(1)+' '+T+' L'+(x+w/2).toFixed(1)+' '+(B-hh-16).toFixed(1)+' L'+(x+w/2+3).toFixed(1)+' '+T+'Z"/>';
+    x+=w+3+r()*6}
+  const cl=(cx,cy,k)=>'<g fill="'+W+'" opacity=".85"><rect x="'+(cx-22*k)+'" y="'+cy+'" width="'+44*k+'" height="'+12*k+'" rx="'+6*k+'"/><circle cx="'+(cx-4*k)+'" cy="'+cy+'" r="'+10*k+'"/><circle cx="'+(cx+9*k)+'" cy="'+(cy+3*k)+'" r="'+7*k+'"/></g>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+mixHex(c,W,.72)+'"/><stop offset="1" stop-color="'+mixHex(c,W,.88)+'"/></linearGradient></defs>'+
+    '<rect width="400" height="220" fill="url(#s)"/><circle cx="'+(250+r()*60).toFixed(0)+'" cy="96" r="30" fill="'+mixHex('#F6C66B',W,.25)+'"/>'+cl(200+r()*40,30+r()*12,.9)+cl(330+r()*40,58+r()*14,.65)+
+    '<path d="M196 150 Q290 '+(18+r()*16).toFixed(0)+' 392 74" fill="none" stroke="'+mixHex(c,K,.35)+'" stroke-width="2" stroke-dasharray="6 7" opacity=".55"/>'+
+    '<path d="'+hill(150,46,3)+'" fill="'+mixHex(c,W,.55)+'"/><g fill="'+mixHex(c,W,.38)+'">'+city+'</g><path d="'+hill(172,30,4)+'" fill="'+mixHex(c,W,.18)+'"/><path d="'+hill(196,18,5)+'" fill="'+c+'"/></svg>';
+  return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 function tripHome(t){
   const d=dleft(t),fmt=n=>Math.round(n/1000).toLocaleString('en-US')+',000';
-  const hs=t.hero||DATA.hero,hb=t.hero&&t.heroBy;
-  let h='<div class="card hero2">'+(hs?'<div class="hpic"><img id="heroimg" src="'+esc(hs)+'" alt="">'+(hb?'<a class="hcred" id="hcred" href="'+esc(hb.url)+'" target="_blank" rel="noopener noreferrer">'+esc(hb.txt)+'</a>':'')+'<button type="button" class="hedit" id="hedit" aria-label="換封面照片" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 3.4a2 2 0 0 1 2.9 2.9L7 15.8 3 17l1.2-4z"/><path d="m12 5 3 3"/></svg></button><div class="hmenu" id="hmenu" role="menu" hidden><button type="button" role="menuitem" id="hpick">從相簿選照片</button><button type="button" role="menuitem" id="hdef" hidden>改回預設風景照</button></div><input type="file" id="hfile" accept="image/*" hidden></div>':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
+  const hs=poster(t),hb=null;
+  let h='<div class="card hero2">'+(hs?'<div class="hpic"><img id="heroimg" src="'+esc(hs)+'" alt="">'+(hb?'<a class="hcred" id="hcred" href="'+esc(hb.url)+'" target="_blank" rel="noopener noreferrer">'+esc(hb.txt)+'</a>':'')+'<button type="button" class="hedit" id="hedit" aria-label="換封面照片" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 3.4a2 2 0 0 1 2.9 2.9L7 15.8 3 17l1.2-4z"/><path d="m12 5 3 3"/></svg></button><div class="hmenu" id="hmenu" role="menu" hidden><button type="button" role="menuitem" id="hpick">從相簿選照片</button><button type="button" role="menuitem" id="hdef" hidden>改回預設插畫</button></div><input type="file" id="hfile" accept="image/*" hidden></div>':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
     (d!=null?'<div class="cnt">'+(d>0?'<b>'+d+'</b><span>天後出發</span>':d>-t.days.length?'<b>DAY '+(1-d)+'</b><span>旅行中</span>':'<span>已結束</span>')+'</div>':'')+
     '<div class="clocks"><div class="clk"><small>台北</small><b data-tz="Asia/Taipei"></b><span data-tzd="Asia/Taipei"></span><span>出發地・UTC+8</span></div><div class="clk"><small>'+esc(t.here||t.city)+'</small><b data-tz="'+esc(t.tz)+'"></b><span data-tzd="'+esc(t.tz)+'"></span><span>'+esc(t.tzNote||'')+'</span></div></div>'+
     '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener noreferrer">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
