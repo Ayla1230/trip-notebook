@@ -434,7 +434,7 @@ input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
       <label for="pw" class="muted">密碼</label>
       <input id="pw" type="password" autocomplete="current-password" required>
       <button class="btn bio" type="button" id="biobtn" hidden>🔐 用 Face ID／指紋解鎖</button>
-      <label class="chk" id="remwrap"><input type="checkbox" id="remember" checked> 記住這支手機，下次不用再輸入</label>
+      <label class="chk" id="remwrap"><input type="checkbox" id="remember" checked> <span id="remtxt">記住這支手機，下次不用再輸入</span></label>
       <button class="btn" type="submit" id="unlock">解鎖</button>
       <p class="err" id="err" aria-live="polite"></p>
     </form>
@@ -486,6 +486,7 @@ async function bioUnlock(){const b=bioGet();const salt=b64d(b.salt);const out=aw
   const raw=new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(b.iv)},await prfKey(out,salt),b64d(b.w)));
   return importDek(raw)}
 async function rawKey(){return new Uint8Array(await crypto.subtle.exportKey('raw',KEY))}
+if(bioCan()&&!bioGet())$('#remtxt').textContent='記住這支手機，下次用 Face ID／指紋解鎖';
 if(bioGet()){$('#biobtn').hidden=false;$('#remwrap').hidden=true;$('#remember').checked=false;
   $('#biobtn').onclick=async()=>{const err=$('#err'),btn=$('#biobtn');err.textContent='';btn.disabled=true;
     let key=null;try{key=await bioUnlock();DATA=await decryptWith(key);KEY=key;start()}
@@ -498,10 +499,12 @@ if(!ls.get('tn-key'))setTimeout(()=>{loadEnc().catch(()=>{});loadKeyFile().catch
 $('#lockform').addEventListener('submit',async ev=>{
   ev.preventDefault();const err=$('#err'),btn=$('#unlock');err.textContent='';btn.disabled=true;btn.textContent='解鎖中…';
   try{await loadEnc();const sec=$('#acct').value.trim().toLowerCase()+'\n'+$('#pw').value,raw=await unwrapDek(sec),key=await importDek(raw);DATA=await decryptWith(key);KEY=key;
-    if($('#remember').checked)ls.set('tn-key',b64e(raw));ls.set('tn-acct',$('#acct').value.trim().toLowerCase());start();migratePhotos(sec)}
+    const ac=$('#acct').value.trim().toLowerCase();ls.set('tn-acct',ac);
+    if($('#remember').checked&&!bioGet()){if(bioCan()){try{await bioEnable(raw,ac)}catch(x){if(x&&(x.name==='NotAllowedError'||x.name==='AbortError'))setTimeout(()=>alert('Face ID 沒有開成功，這次先不記住。之後可以到「設定」→「安全」開啟 Face ID。'),400);else ls.set('tn-key',b64e(raw))}}else ls.set('tn-key',b64e(raw))}
+    start();migratePhotos(sec)}
   catch(x){err.textContent=x&&x.message==='load'?'第一次打開需要網路，連上後再試一次。':'帳號或密碼不對，再試一次。';btn.disabled=false;btn.textContent='解鎖'}
 });
-(async()=>{const k=ls.get('tn-key');if(!k)return;
+(async()=>{if(bioGet())ls.del('tn-key');const k=ls.get('tn-key');if(!k)return;
   try{const key=await importDek(b64d(k));DATA=await decryptWith(key);KEY=key;start()}catch(e){if(e&&e.name==='OperationError')ls.set('tn-oldkey',k);ls.del('tn-key')}})();
 // Photos and covers saved before the key change were encrypted with the old per-build key; re-encrypt them once.
 async function migratePhotos(sec){const c=[];try{if(ls.get('tn-oldkey'))c.push(await importDek(b64d(ls.get('tn-oldkey'))))}catch(e){}
