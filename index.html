@@ -492,6 +492,11 @@ input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .exp small{color:var(--ink2);font-size:12.5px}
 .exp .a{text-align:right;white-space:nowrap}
 .exp button{grid-column:1/-1;justify-self:start;border:0;background:none;color:var(--acc);font-size:13px;padding:0;cursor:pointer}
+.aqph{display:flex;align-items:center;gap:10px;margin:8px 0 2px}
+.aqpb{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+#aqpv{position:relative;display:inline-block}#aqpv[hidden]{display:none}
+#aqimg{width:52px;height:52px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);display:block}
+#aqrm{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-size:12px;line-height:24px;padding:0}
 /* roomier home spacing */
 .hd{padding:22px 0 14px}
 .lbl{margin:34px 4px 14px;font-size:13.5px}
@@ -973,23 +978,36 @@ function searchView(v){const V=v.toLowerCase(),has=(...xs)=>xs.some(x=>x&&String
   return G+h+(R.length>=80?'<p class="muted" style="text-align:center">只顯示前 80 筆，打更多字縮小範圍</p>':'')}
 function getLoc(){return new Promise((ok,no)=>{if(!navigator.geolocation)return no(new Error('noloc'));navigator.geolocation.getCurrentPosition(p=>ok(p.coords),e=>no(e),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})})}
 function tripNow(t){const st=startOf(t);if(!st)return null;const k=Math.floor((Date.now()-new Date(st+'T00:00:00'))/864e5);return k>=0&&k<t.days.length?k:null}
+let AQF=null;
 function askPrompt(t,q,c){const di=tripNow(t),d=di!=null?t.days[di]:null;
   return['我正在用旅行手帳，這趟是「'+t.name+'」（'+t.dates+'，'+(t.city||'')+'）。',
     d?'今天是 DAY '+(di+1)+'（'+d.label+'）：'+d.title+'。今天的行程：'+(d.events||[]).map(e=>(e.time?e.time+' ':'')+e.title).join('、')+'。':'',
     c?'我現在的位置：緯度 '+c.latitude.toFixed(5)+'、經度 '+c.longitude.toFixed(5)+'（誤差約 '+Math.round(c.accuracy)+' 公尺）。':'',
     '關於我：台灣的大學生、預算有限、喜歡歌劇；這趟每天晚上 6 點前回住處。'+(maxStops(t)?'找機票時最多只接受轉機一次。':'找機票時只要直飛。'),
+    AQF?'我附了一張照片，請先看照片：如果是地方，告訴我這是哪裡、怎麼去；如果是菜單、招牌或說明，幫我翻譯和解釋。':'',
     '問題：'+q,'請用繁體中文回答，推薦具體的店名或地點、大概價格、走路或搭車多久，附 Google Maps 可以搜尋的名稱。'].filter(Boolean).join('\n')}
-document.addEventListener('click',async ev=>{const a=ev.target.closest('[data-aq],#aqgo,[data-near]');if(!a)return;const m=location.hash.match(/^#t\/([a-z0-9-]+)\//),t=m&&DATA&&DATA.trips.find(x=>x.id===m[1]);if(!t)return;
+document.addEventListener('click',async ev=>{const a=ev.target.closest('[data-aq],#aqgo,#aqshare,[data-near]');if(!a)return;const m=location.hash.match(/^#t\/([a-z0-9-]+)\//),t=m&&DATA&&DATA.trips.find(x=>x.id===m[1]);if(!t)return;
   if(a.dataset.aq){$('#aqt').value=a.dataset.aq;$('#aqt').focus();return}
   if(a.dataset.near){ev.preventDefault();const w=window.open('about:blank','_blank');try{const c=await getLoc(),q=a.dataset.near;
       const u=t.map==='naver'?'https://map.naver.com/p/search/'+encodeURIComponent({restaurants:'맛집',cafe:'카페',supermarket:'올리브영',['souvenir shop']:'기념품'}[q]||q):'https://www.google.com/maps/search/'+encodeURIComponent(q)+'/@'+c.latitude.toFixed(5)+','+c.longitude.toFixed(5)+',16z';
       if(w){w.opener=null;w.location.href=u}else location.href=u}catch(e){if(w)w.close();alert('讀不到位置：請在 iPhone 設定 → 隱私權 → 定位服務，允許 Safari 網站使用位置。')}return}
-  const q=$('#aqt').value.trim();if(!q){$('#aqt').focus();$('#aqmsg').textContent='先打你想問的事，或點上面的問題。';return}
+  if(a.id==='aqshare'){shareAsk(a.dataset.pr);return}
+  let q=$('#aqt').value.trim();if(!q&&AQF)q='這是哪裡？';if(!q){$('#aqt').focus();$('#aqmsg').textContent='先打你想問的事，或點上面的問題。';return}
+  if(AQF){// A photo cannot ride in a link, so it goes through the iPhone share sheet to the Claude app.
+    if(!$('#aqloc').checked){shareAsk(askPrompt(t,q,null));return}
+    $('#aqmsg').textContent='讀取位置中…';let c=null;try{c=await getLoc()}catch(e){}
+    $('#aqmsg').innerHTML='<button class="btn" type="button" id="aqshare">📤 分享到 Claude</button> '+(c?'位置讀好了。':'讀不到位置，先不附位置。');$('#aqshare').dataset.pr=askPrompt(t,q,c);return}
   const w=window.open('about:blank','_blank');let c=null;
   if($('#aqloc').checked){$('#aqmsg').textContent='讀取位置中…';try{c=await getLoc()}catch(e){$('#aqmsg').textContent='讀不到位置，先不附位置。'}}
   const pr=askPrompt(t,q,c);let cp=false;try{await navigator.clipboard.writeText(pr);cp=true}catch(e){}
   const u='https://claude.ai/new?q='+encodeURIComponent(pr);if(w){w.opener=null;w.location.href=u}else location.href=u;
   $('#aqmsg').textContent=cp?'已打開 Claude；問題也複製好了，沒有自動填上的話直接貼上。':'已打開 Claude。'});
+async function shareAsk(pr){const m=$('#aqmsg');try{navigator.clipboard.writeText(pr).catch(()=>{})}catch(e){}
+  if(navigator.canShare&&navigator.canShare({files:[AQF]})){try{await navigator.share({files:[AQF],text:pr});m.textContent='在分享選單選 Claude 就會帶著照片和問題過去；問題也複製好了，沒帶到的話直接貼上。'}catch(e){if(e&&e.name!=='AbortError')m.textContent='分享失敗，再按一次試試。'}return}
+  m.textContent='這個瀏覽器不能分享照片：問題已複製，打開 Claude 後貼上，再按 ＋ 附上照片。';const u='https://claude.ai/new?q='+encodeURIComponent(pr),w=window.open(u,'_blank','noopener,noreferrer');if(!w)location.href=u}
+document.addEventListener('change',ev=>{if(ev.target.id!=='aqfile')return;const f=ev.target.files&&ev.target.files[0];ev.target.value='';if(!f)return;AQF=f;
+  const im=$('#aqimg');if(im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);im.src=URL.createObjectURL(f);$('#aqpv').hidden=false;$('#aqgo').textContent='問 Claude（含照片）↗';if(!$('#aqt').value.trim())$('#aqt').placeholder='問這張照片，例：這是哪裡？這道菜是什麼？';$('#aqmsg').textContent='照片只在按下去時交給 Claude，App 不會存。'});
+document.addEventListener('click',ev=>{if(!ev.target.closest('#aqrm'))return;AQF=null;const im=$('#aqimg');if(im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);im.removeAttribute('src');$('#aqpv').hidden=true;$('#aqgo').textContent='問 Claude ↗'});
 function avStyle(){const a=ls.get('tn-avatar');return a&&/^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(a)?' style="background-image:url('+a+')"':''}
 function avatar(big){const n=(ls.get('tn-name')||ls.get('tn-acct')||'旅').trim();return(big?'<div class="av" id="avbig"':'<a class="av" href="#settings" aria-label="設定"')+avStyle()+'>'+(ls.get('tn-avatar')?'':esc([...n][0]||'旅').toUpperCase())+(big?'</div>':'</a>')}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const S=320,c=document.createElement('canvas');c.width=c.height=S;const m=Math.min(im.naturalWidth,im.naturalHeight);
@@ -1140,7 +1158,8 @@ function tripHome(t){
   h+=t.share?'<div class="card ask sharec"><h3>👥 分享給旅伴</h3><p class="muted" style="margin:2px 0 8px">旅伴打開連結、輸入分享密碼，就能看這一趟的行程、地點、必吃和交通（看不到記帳、清單、筆記和照片），也能傳建議給你。</p><p style="word-break:break-all"><b>連結</b> '+esc(location.origin+location.pathname+'#s/'+t.share.id)+'</p><p><b>分享密碼</b> '+esc(t.share.pw)+'</p><button class="btn" type="button" id="shbtn">傳給旅伴</button><p class="muted" id="shm" aria-live="polite"></p><p class="muted" style="font-size:12.5px;margin-top:6px">想關掉或換密碼，跟 Claude 說。</p></div>':'';
   h+='<div class="card ask askc"><h3>💬 問 Claude</h3><p class="muted" style="margin:4px 0 8px">隨時問這趟旅程的事。會打開 Claude App，問題和這趟的行程一起帶過去。</p>'+
     '<div class="chipsq">'+['附近有什麼好吃的','附近可以買什麼伴手禮','附近有藥妝或超市嗎','今天行程怎麼調整','今晚有什麼歌劇或音樂會'].map(q=>'<button type="button" data-aq="'+esc(q)+'">'+esc(q)+'</button>').join('')+'</div>'+
-    '<textarea id="aqt" maxlength="800" placeholder="想問什麼都可以，例：預算 20 歐想吃道地的"></textarea>'+
+    '<textarea id="aqt" maxlength="800" placeholder="想問什麼都可以，例：預算 20 歐想吃道地的；或附一張照片問「這是哪裡」"></textarea>'+
+    '<div class="aqph"><label class="btn ghost aqpb">📷 附照片<input type="file" id="aqfile" accept="image/*" hidden></label><span id="aqpv" hidden><img id="aqimg" alt="要問的照片"><button type="button" id="aqrm" aria-label="拿掉照片">✕</button></span></div>'+
     '<div class="row3"><label class="gl"><input type="checkbox" role="switch" class="tg" id="aqloc"> 附上我現在的位置</label><button class="btn" type="button" id="aqgo">問 Claude ↗</button></div>'+
     '<p class="muted" id="aqmsg" style="margin-top:6px;font-size:12.5px">位置只在按下去時讀一次，跟問題一起送到你的 Claude；App 不會存。</p>'+
     '<p class="muted" style="margin:10px 0 0;font-size:13px">不用 AI，直接看附近：</p><div class="near">'+[['🍜 美食','restaurants'],['☕ 咖啡','cafe'],['🛒 超市・藥妝','supermarket'],['🎁 伴手禮','souvenir shop']].map(([n,q])=>'<a href="#" data-near="'+esc(q)+'">'+n+'</a>').join('')+'</div></div>';
