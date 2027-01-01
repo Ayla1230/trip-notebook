@@ -241,6 +241,11 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .hsb button{font:inherit;font-size:16px;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);text-align:left}
 .hsb .hdel{color:var(--acc)}.hsb .hdel[data-sure]{background:var(--acc);color:#fff;border-color:var(--acc)}
 .hsb .hx{text-align:center;background:var(--bg)}.hsm{margin:0 4px;font-size:13px}
+.csw{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:2px 4px 6px;max-height:42vh;overflow-y:auto;padding:3px}
+.hsb .csw button{padding:0;aspect-ratio:1;border-radius:50%;border:3px solid #FFFEFA;box-shadow:0 0 0 1.5px var(--line)}
+.hsb .csw button[aria-pressed=true]{box-shadow:0 0 0 2.5px var(--ink)}
+.ccus{display:flex;align-items:center;justify-content:space-between;padding:6px 6px 6px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff}
+.ccus input{width:52px;height:36px;padding:2px;border:0;border-radius:10px;background:none}
 @keyframes fadein{from{opacity:0}}
 .av{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid #FFFEFA;box-shadow:0 2px 8px rgba(120,80,50,.18);background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font-family:var(--round);font-size:20px;color:var(--ink);text-decoration:none}
 /* settings */
@@ -685,8 +690,9 @@ async function heroLoad(t){const img=$('#heroimg');if(!img)return;let r=null;try
   if(!document.body.contains(img))return;$('#hdef').hidden=!r;const cr=$('#hcred');
   if(r){if(HURL)URL.revokeObjectURL(HURL);HURL=await pDec(r.iv,r.ct);img.src=HURL;if(cr)cr.hidden=true}
   const menu=$('#hmenu'),btn=$('#hedit'),close=()=>{menu.hidden=true;btn.setAttribute('aria-expanded','false')};
-  btn.onclick=ev=>{ev.stopPropagation();if($('#hdef').hidden){$('#hfile').click();return}const o=menu.hidden;menu.hidden=!o;btn.setAttribute('aria-expanded',o)};
+  btn.onclick=ev=>{ev.stopPropagation();const o=menu.hidden;menu.hidden=!o;btn.setAttribute('aria-expanded',o)};
   $('#hpick').onclick=()=>{close();$('#hfile').click()};
+  $('#hcol').onclick=()=>{close();colorSheet(t.id)};
   $('#hdef').onclick=async()=>{close();await pTx('readwrite',st=>st.delete('hero-'+t.id));if(HURL){URL.revokeObjectURL(HURL);HURL=null}img.src=poster(t);if(cr)cr.hidden=false;$('#hdef').hidden=true};
   if(HCLOSE)document.removeEventListener('click',HCLOSE);HCLOSE=ev=>{if(!menu.hidden&&!ev.target.closest('#hmenu'))close()};document.addEventListener('click',HCLOSE);
   $('#hfile').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;btn.disabled=true;
@@ -749,7 +755,19 @@ let COUNTRIES=[];
 const VK={home:'國內',free:'免簽證',eta:'免簽，要先上網申請',voa:'落地簽證',evisa:'電子簽證'};
 const SWATCH=['#FFD166','#F6C66B','#FFE29A','#EDE580','#C9E27F','#8FD694','#5FBF8F','#48B3A0','#5FC4C4','#6BB8E0','#5A9BD8','#7C8BE0','#9A7FE0','#B784D9','#D88BC8','#F090B0','#F2728C','#E85D5D','#F0866A','#F5A262','#D9A066','#A89075','#8E9AAF','#6F7D8C','#F2BC3A','#E9C46A','#D6D27A','#B5D58C','#9CCB9A','#6FC2A0','#7FB7B0','#7CC6D6','#8FC0DA','#8FB3E8','#9FA8DA','#B39DDB','#C38FD1','#D9A5C4','#F4A6B5','#E58C8A','#E8875F','#F2A65A','#FFB38A','#E6B8A2','#C8B08E','#B9A38B','#A7B4C2','#C9C2B8'];
 function localTrips(){try{return JSON.parse(ls.get('tn-local')||'[]')}catch(e){return[]}}
-function mergeLocal(){const ids=SERVER.map(t=>t.id),L=localTrips(),keep=L.filter(t=>ids.indexOf(t.id)<0);if(keep.length!==L.length)ls.set('tn-local',JSON.stringify(keep));const H=idList('tn-hidden');DATA.trips=SERVER.concat(keep).filter(t=>!H.includes(t.id))}
+function mergeLocal(){const ids=SERVER.map(t=>t.id),L=localTrips(),keep=L.filter(t=>ids.indexOf(t.id)<0);if(keep.length!==L.length)ls.set('tn-local',JSON.stringify(keep));const H=idList('tn-hidden');DATA.trips=SERVER.concat(keep).filter(t=>!H.includes(t.id));
+  // Colors the person picked on this phone override the trip's own color.
+  const CO=colorMap();DATA.trips.forEach(t=>{if(t._c0===undefined)t._c0=t.color;t.color=CO[t.id]||t._c0})}
+function colorMap(){try{const v=JSON.parse(ls.get('tn-color')||'{}');return v&&typeof v==='object'?v:{}}catch(e){return{}}}
+function setColor(id,c){const m=colorMap();if(c)m[id]=c;else delete m[id];ls.set('tn-color',JSON.stringify(m));mergeLocal()}
+function colorSheet(id){const t=DATA.trips.find(x=>x.id===id);if(!t||$('.hsheet'))return;const own=!!colorMap()[id],cur=(t.color||'').toUpperCase();
+  const o=document.createElement('div');o.className='hsheet';o.innerHTML='<div class="hsb" role="dialog" aria-label="換顏色"><p class="hst">🎨 換顏色<small>'+esc(t.flag||'')+' '+esc(t.name)+'・只改這支手機</small></p><div class="csw">'+
+    SWATCH.map((c,i)=>'<button type="button" data-c="'+c+'" style="background:'+c+'" aria-label="顏色 '+(i+1)+'"'+(c.toUpperCase()===cur?' aria-pressed="true"':'')+'></button>').join('')+'</div>'+
+    '<label class="ccus">自訂顏色<input type="color" id="ccus" value="'+esc(/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#8FC0DA')+'"></label>'+
+    (own?'<button type="button" data-c="">恢復原本的顏色</button>':'')+'<button type="button" data-c="x" class="hx">完成</button></div>';
+  document.body.appendChild(o);const close=()=>o.remove(),apply=c=>{setColor(id,c);close();route(true)};
+  o.onclick=e=>{const b=e.target.closest('[data-c]');if(!b){if(e.target===o)close();return}const c=b.dataset.c;if(c==='x')return close();apply(c)};
+  o.querySelector('#ccus').onchange=e=>apply(e.target.value)}
 function idList(k){try{const v=JSON.parse(ls.get(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
 function saveLocalTrip(t){t.updated=Date.now();const L=localTrips().filter(x=>x.id!==t.id);L.push(t);ls.set('tn-local',JSON.stringify(L));mergeLocal();queue({kind:'trip',key:t.id,trip:t});flush()}
 function outbox(){try{return JSON.parse(ls.get('tn-outbox')||'[]')}catch(e){return[]}}
@@ -923,10 +941,11 @@ function bindHold(){let tm=null,fired=false,x0=0,y0=0;
     a.addEventListener('click',e=>{if(fired){e.preventDefault();fired=false}})})}
 function holdSheet(id){const t=DATA.trips.find(x=>x.id===id);if(!t||$('.hsheet'))return;const P=idList('tn-pin'),on=P.includes(id);
   const o=document.createElement('div');o.className='hsheet';o.innerHTML='<div class="hsb" role="dialog" aria-label="'+esc(t.name)+'"><p class="hst">'+esc(t.flag||'')+' '+esc(t.name)+'<small>'+esc(t.dates||'')+'</small></p>'+
-    '<button type="button" data-h="pin">'+(on?'取消釘選':'📌 釘選到首頁上方')+'</button><button type="button" data-h="del" class="hdel">🗑 刪除這趟</button><button type="button" data-h="x" class="hx">取消</button><p class="muted hsm" aria-live="polite"></p></div>';
+    '<button type="button" data-h="pin">'+(on?'取消釘選':'📌 釘選到首頁上方')+'</button><button type="button" data-h="col">🎨 換顏色</button><button type="button" data-h="del" class="hdel">🗑 刪除這趟</button><button type="button" data-h="x" class="hx">取消</button><p class="muted hsm" aria-live="polite"></p></div>';
   document.body.appendChild(o);const close=()=>o.remove();
   o.onclick=e=>{const b=e.target.closest('[data-h]');if(!b){if(e.target===o)close();return}const k=b.dataset.h;
     if(k==='x')return close();
+    if(k==='col'){close();colorSheet(id);return}
     if(k==='pin'){ls.set('tn-pin',JSON.stringify(on?P.filter(x=>x!==id):[id].concat(P)));close();route(true);return}
     if(k==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次確認刪除「'+t.name+'」';o.querySelector('.hsm').textContent=t.local?'這趟只在這支手機，刪掉就沒了。':'會先從這支手機移除；跟 Claude 說「同步」後，才會從網站和其他手機刪掉。';return}
       if(t.local){ls.set('tn-local',JSON.stringify(localTrips().filter(x=>x.id!==id)));ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>x.key!==id)))}
@@ -1112,7 +1131,7 @@ function poster(t){const c=/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#8FC0D
 function tripHome(t){
   const d=dleft(t),fmt=n=>Math.round(n/1000).toLocaleString('en-US')+',000';
   const hs=poster(t),hb=null;
-  let h='<div class="card hero2">'+(hs?'<div class="hpic"><img id="heroimg" src="'+esc(hs)+'" alt="">'+(hb?'<a class="hcred" id="hcred" href="'+esc(hb.url)+'" target="_blank" rel="noopener noreferrer">'+esc(hb.txt)+'</a>':'')+'<button type="button" class="hedit" id="hedit" aria-label="換封面照片" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 3.4a2 2 0 0 1 2.9 2.9L7 15.8 3 17l1.2-4z"/><path d="m12 5 3 3"/></svg></button><div class="hmenu" id="hmenu" role="menu" hidden><button type="button" role="menuitem" id="hpick">從相簿選照片</button><button type="button" role="menuitem" id="hdef" hidden>改回預設插畫</button></div><input type="file" id="hfile" accept="image/*" hidden></div>':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
+  let h='<div class="card hero2">'+(hs?'<div class="hpic"><img id="heroimg" src="'+esc(hs)+'" alt="">'+(hb?'<a class="hcred" id="hcred" href="'+esc(hb.url)+'" target="_blank" rel="noopener noreferrer">'+esc(hb.txt)+'</a>':'')+'<button type="button" class="hedit" id="hedit" aria-label="換封面或顏色" aria-haspopup="menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 3.4a2 2 0 0 1 2.9 2.9L7 15.8 3 17l1.2-4z"/><path d="m12 5 3 3"/></svg></button><div class="hmenu" id="hmenu" role="menu" hidden><button type="button" role="menuitem" id="hcol">🎨 換顏色</button><button type="button" role="menuitem" id="hpick">從相簿選照片</button><button type="button" role="menuitem" id="hdef" hidden>改回預設插畫</button></div><input type="file" id="hfile" accept="image/*" hidden></div>':'')+'<div class="hb"><h2>'+esc(t.flag||'')+' '+esc(t.name)+'</h2><p>'+esc(t.dates)+'　'+esc(t.sub)+'</p>'+
     (d!=null?'<div class="cnt">'+(d>0?'<b>'+d+'</b><span>天後出發</span>':d>-t.days.length?'<b>DAY '+(1-d)+'</b><span>旅行中</span>':'<span>已結束</span>')+'</div>':'')+
     '<div class="clocks"><div class="clk"><small>台北</small><b data-tz="Asia/Taipei"></b><span data-tzd="Asia/Taipei"></span><span>出發地・UTC+8</span></div><div class="clk"><small>'+esc(t.here||t.city)+'</small><b data-tz="'+esc(t.tz)+'"></b><span data-tzd="'+esc(t.tz)+'"></span><span>'+esc(t.tzNote||'')+'</span></div></div>'+
     '<div class="loc">'+(t.locate||[]).map(l=>'<a href="'+esc(l[2])+'" target="_blank" rel="noopener noreferrer">'+esc(l[0])+'<b>'+esc(l[1])+'</b></a>').join('')+'<a href="https://www.google.com/search?q=%E5%A4%A9%E6%B0%A3" target="_blank" rel="noopener noreferrer">目前位置<b>☀️ 看天氣</b></a></div></div></div>';
