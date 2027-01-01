@@ -1074,7 +1074,8 @@ function seasonOf(t){const s=startOf(t),m=s?+s.slice(5,7):7;return m>=3&&m<=5?'s
 function poster(t){const c=/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#8FC0DA',W='#FFFEFA',K='#3B302B';let sd=0;for(const ch of String(t.id))sd=(sd*31+ch.charCodeAt(0))%2147483647;
   const r=()=>(sd=(sd*16807)%2147483647)/2147483647,pick=a=>a[Math.floor(r()*a.length)],hill=(y,amp,n)=>{let d='M0 '+y;for(let i=1;i<=n;i++){const x=400*i/n,cx=x-200/n;d+=' Q'+cx.toFixed(1)+' '+(y-amp*(.4+r())).toFixed(1)+' '+x.toFixed(1)+' '+(y+amp*(r()-.5)*.5).toFixed(1)}return d+' L400 220 L0 220Z'};
   const[h,sat]=hexHsl(c),S2=Math.max(30,Math.min(60,sat)),sc=sceneOf(t)||{},se=SEASON[seasonOf(t)],ink=hsl(h,25,38);
-  const skyA=hsl(h,S2,88),skyB=hsl(h+35,S2,94),farC=hsl(h+25,22,80),backC=hsl(h+15,28,80),lmC=hsl(h-20,26,64),midC=hsl(...se.mid),water=hsl(200,48,76);
+  // Dusk/dawn sky: the trip color at the top, fading to a warm glow near the horizon (a cool lilac for warm trip colors).
+  const warm=h<70||h>330,skyA=hsl(h,S2+5,84),skyM=warm?hsl(15,78,88):hsl(340,60,91),skyB=warm?hsl(285,48,89):hsl(28,88,89),farC=hsl(h+25,22,80),backC=hsl(h+15,28,80),lmC=hsl(h-20,26,64),midC=hsl(...se.mid),water=hsl(200,48,76);
   let out='<rect width="400" height="220" fill="url(#s)"/>';
   // sky: clouds, birds, a balloon or kite, the plane on its route
   const cl=(cx,cy,k)=>'<g fill="'+W+'" opacity=".9"><rect x="'+(cx-22*k)+'" y="'+cy+'" width="'+44*k+'" height="'+12*k+'" rx="'+6*k+'"/><circle cx="'+(cx-4*k)+'" cy="'+cy+'" r="'+10*k+'"/><circle cx="'+(cx+9*k)+'" cy="'+(cy+3*k)+'" r="'+7*k+'"/></g>';
@@ -1106,7 +1107,7 @@ function poster(t){const c=/^#[0-9a-fA-F]{6}$/.test(t.color||'')?t.color:'#8FC0D
   // front hill in the trip color, with flowers, leaves or snow
   out+='<path d="'+hill(200,14,5)+'" fill="'+c+'"/>';
   for(let i=0;i<9;i++)out+=ico(se.ground,10+r()*380,214+r()*6,5+r()*4,pick(se.gc),.9);
-  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+skyA+'"/><stop offset="1" stop-color="'+skyB+'"/></linearGradient></defs>'+out+'</svg>';
+  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+skyA+'"/><stop offset=".5" stop-color="'+skyM+'"/><stop offset=".78" stop-color="'+skyB+'"/></linearGradient></defs>'+out+'</svg>';
   return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)}
 function tripHome(t){
   const d=dleft(t),fmt=n=>Math.round(n/1000).toLocaleString('en-US')+',000';
