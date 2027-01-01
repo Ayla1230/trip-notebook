@@ -146,6 +146,8 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tk dt{color:var(--ink2)} .tk dd{margin:0}
 .est .tri{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px}.est .tri p{grid-column:1/-1}.ea{font-family:var(--round);white-space:nowrap}
 .cashc{border:2px solid var(--acc)}
+.mv{display:inline-block;font-size:12px;font-weight:500;border-radius:999px;padding:0 8px;line-height:1.8;margin-right:6px;background:var(--soft);color:var(--ink)}
+.mv.tw{background:#DDEFD9}.mv.local{background:#F6E3C8}.mv.card{background:#DCE8F6}.mv.app{background:#EADCF3}.mv.both{background:#EFEBD6}
 /* home: boarding passes */
 .hd{display:flex;align-items:flex-end;gap:10px;padding:18px 0 6px}
 .hd div{flex:1}.hd small{display:block;font-size:13px;color:var(--ink2);letter-spacing:.04em}
@@ -765,8 +767,47 @@ function tripForm(t){const c=(t&&t.countries&&COUNTRIES.find(x=>x[0]===t.countri
 }
 function cty(name){return DATA.countries&&DATA.countries.list.find(c=>c.name===name)}
 function visaStale(){if(!DATA.countries)return false;return Date.now()-new Date(DATA.countries.checked+'T00:00:00')>200*864e5}
-function visaItem(c){return'<div class="vi"><b>'+esc(c.flag)+' '+esc(c.name)+'</b>'+c.kinds.map(k=>'<span class="vk '+esc(k)+'">'+esc(VK[k]||k)+'</span>').join('')+
-  '<dl><dt>可以待</dt><dd>'+esc(c.stay)+'</dd>'+(c.note?'<dt>注意</dt><dd>'+esc(c.note)+'</dd>':'')+'<dt>怎麼辦</dt><dd>'+esc(c.how)+'</dd><dt>要多久</dt><dd>'+esc(c.lead)+'</dd></dl>'+applyBox(c)+'</div>'}
+// Money: which currencies Taiwan banks sell as cash (Bank of Taiwan cash list), and per-country notes.
+const TWCASH=['USD','HKD','GBP','AUD','CAD','SGD','CHF','JPY','SEK','NZD','THB','PHP','IDR','EUR','KRW','VND','MYR','CNY'];
+const MNOTE={'日本':['tw','在台灣先換一些日幣（台銀線上結匯最方便）；小店、神社、投幣機還常收現金，大店和便利商店能刷卡或用 Suica'],
+ '韓國':['tw','在台灣先換一點應急；大部分店家能刷卡，剩下的用 WOWPASS 或到明洞換錢所換，匯率通常比台灣好；T-money 儲值多半要付現'],
+'澳門':['tw','台灣換港幣就好，澳門幾乎都收港幣；找零常是澳門幣，離開前用掉'],
+ '泰國':['both','台灣可以先換一點泰銖；要換多一點的話，帶美金或台幣到當地 SuperRich 這類換匯所，匯率通常較好'],
+ '越南':['both','台灣能換越南盾但匯率較差；常見做法是帶美金到當地換；小吃攤、市場多半只收現金'],
+ '新加坡':['card','幾乎都能刷卡，搭車直接感應信用卡；台灣先換少量新幣就夠'],'馬來西亞':['tw','台灣可以先換令吉；夜市、小吃多收現金，商場能刷卡'],
+ '菲律賓':['tw','台灣可以先換披索；小店多收現金，大商場能刷卡'],'印尼':['tw','台灣可以先換印尼盾，也可以帶美金到當地換；小店多收現金'],
+ '美國':['card','刷卡為主，台灣換一點美金給小費和零星花費'],'加拿大':['card','刷卡為主，搭車可以直接感應；台灣換一點加幣應急'],
+ '澳洲':['card','刷卡為主，幾乎都能感應付款；台灣換一點澳幣應急'],'紐西蘭':['card','刷卡為主；台灣換一點紐幣應急'],
+ '英國':['card','幾乎都刷卡，很多店不收現金；倫敦搭車直接感應信用卡；台灣換少量英鎊就夠'],
+ '德國':['tw','台灣先換歐元：德國小餐廳、麵包店、市集還常只收現金'],'奧地利':['tw','台灣先換歐元：小店、香腸攤、公廁常要現金或硬幣'],
+ '瑞士':['card','刷卡為主；台灣可以換一點瑞士法郎，公廁、小店用得到'],
+ '瑞典':['card','幾乎不用現金，很多店不收現金，刷卡就好'],'挪威':['card','幾乎不用現金，刷卡就好；台灣也換不到挪威克朗'],'丹麥':['card','幾乎不用現金，刷卡就好；台灣也換不到丹麥克朗'],
+ '芬蘭':['card','幾乎都能刷卡，台灣換一點歐元應急'],'冰島':['card','幾乎不用現金，刷卡就好'],'荷蘭':['card','幾乎都刷卡，有些店只收金融卡；台灣換一點歐元應急'],
+ '土耳其':['local','台灣換不到里拉：帶歐元或美金到當地換匯所換，或用 ATM 提款；大店能刷卡'],'埃及':['local','台灣換不到埃及鎊：帶美金到當地換；小費常要現金']};
+const MV={tw:'台灣先換',both:'台灣或當地換',local:'到當地換',card:'刷卡為主'};
+function moneyOf(c){if(!c||!c.cur||c.cur==='TWD')return null;if(MNOTE[c.name])return MNOTE[c.name];
+  if(c.cur==='EUR')return['tw','台灣先換約 €50–100 歐元應急，大部分店家能刷卡'];
+  if(TWCASH.includes(c.cur))return['tw','台灣的銀行換得到，先換一點應急，其他刷卡'];
+  return['local','台灣換不到：帶美金或歐元現鈔到當地換，或用當地銀行的 ATM 提款（避開匯率差的路邊 ATM），大店能刷卡']}
+function moneyLine(c){const m=moneyOf(c);return m?'<span class="mv '+m[0]+'">'+MV[m[0]]+'</span>'+esc(m[1]):''}
+function moneyCard(t){const L=(t.countries||[]).map(cty).filter(c=>moneyOf(c));if(!L.length)return'';
+  return'<details class="card tr cashc" open><summary>錢怎麼帶：刷卡還是換現金</summary>'+L.map(c=>'<div class="tri"><b>'+esc(c.flag)+' '+esc(c.name)+'</b><p>'+moneyLine(c)+'</p></div>').join('')+
+   '<div class="tri"><b>刷卡時選當地貨幣</b><p>刷卡機問要用台幣還是當地貨幣，選當地貨幣；選台幣會被多收手續費。</p></div></details>'}
+// Transport: early-booking fares in Europe, transit cards in Japan and Korea.
+const EARLY={'奧地利':'ÖBB 的 Sparschiene 特價票','德國':'DB 的 Sparpreis／Super Sparpreis','法國':'SNCF 的 TGV INOUI 和低價的 OUIGO','義大利':'Trenitalia 和 Italo 的早鳥票（Economy／Super Economy）','西班牙':'Renfe、Iryo、OUIGO 的早鳥票','瑞士':'SBB 的 Supersaver 特價票','捷克':'RegioJet 和 ČD 的特價票','匈牙利':'MÁV 國際線的限量特價票','英國':'Advance 預售票；26 歲以下可以買 16-25 Railcard 再打折','荷蘭':'NS 國際線和 Eurostar 越早越便宜','比利時':'Eurostar 和 SNCB 國際線越早越便宜','波蘭':'PKP Intercity 的早鳥票','斯洛伐克':'RegioJet 的特價票'};
+const CARDS={'日本':['🇯🇵 日本交通卡：Suica／PASMO／ICOCA',[['iPhone 錢包加 Suica','出發前就能在「錢包」加好，用 Apple Pay 儲值；全日本大部分電車、公車、便利商店都能刷'],['實體卡','觀光客可以買 Welcome Suica 或 PASMO PASSPORT，機場就有；關西的 ICOCA 全國也通用'],['要搭新幹線長途','先算 JR Pass 或地區周遊券划不划算，再決定要不要買']]],
+ '韓國':['🇰🇷 韓國交通卡：T-money／WOWPASS',[['T-money','便利商店買卡，地鐵、公車都能刷；儲值多半要付現。下車也要刷，30 分鐘內轉乘才有優惠'],['WOWPASS','觀光客用的預付卡，機器可以直接把台幣換成韓元儲值，也能當 T-money 搭車，刷卡購物也行'],['搭很多趟可以看「氣候同行卡」','首爾的無限搭乘卡，有給觀光客的短天數版本；出發前查最新票價再決定']]]};
+function transitCards(t){const C=(t.countries||[]).map(cty).filter(Boolean);let h='';
+  C.forEach(c=>{const k=CARDS[c.name];if(k)h+='<details class="card tr" open><summary>'+esc(k[0])+'</summary>'+k[1].map(it=>'<div class="tri"><b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>').join('')+'</details>'});
+  const eu=C.filter(c=>c.region==='歐洲');
+  if(eu.length)h+='<details class="card tr" open><summary>🚆 歐洲火車、巴士：越早訂越便宜</summary>'+
+    eu.filter(c=>EARLY[c.name]).map(c=>'<div class="tri"><b>'+esc(c.flag)+' '+esc(c.name)+'</b><p>'+esc(EARLY[c.name])+'</p></div>').join('')+
+    '<div class="tri"><b>特價票限量，確定日期就先買</b><p>通常開賣越早越便宜；特價票多半不能退、不能改，行程確定再買。</p></div>'+
+    '<div class="tri"><b>跨國巴士 FlixBus</b><p>一樣越早訂越便宜，短程跨國很划算。</p></div>'+
+    '<div class="tri"><b>26 歲以下</b><p>有些國鐵和巴士有青年票，買票時年齡選 Youth。</p></div></details>';
+  return h}
+function visaItem(c,m){return'<div class="vi"><b>'+esc(c.flag)+' '+esc(c.name)+'</b>'+c.kinds.map(k=>'<span class="vk '+esc(k)+'">'+esc(VK[k]||k)+'</span>').join('')+
+  '<dl><dt>可以待</dt><dd>'+esc(c.stay)+'</dd>'+(c.note?'<dt>注意</dt><dd>'+esc(c.note)+'</dd>':'')+'<dt>怎麼辦</dt><dd>'+esc(c.how)+'</dd><dt>要多久</dt><dd>'+esc(c.lead)+'</dd>'+(m===true&&moneyOf(c)?'<dt>錢</dt><dd>'+moneyLine(c)+'</dd>':'')+'</dl>'+applyBox(c)+'</div>'}
 function applyBox(c){const a=c.apply;if(!a)return'';const u=a.url&&/^https:\/\//.test(a.url)?a.url:'',host=u?u.replace(/^https:\/\/(www\.)?/,'').split('/')[0]:'';
   return'<div class="vap"><div class="vfee '+(a.free?'free':'paid')+'">'+(a.free?'免費':'💰 要付費')+'<span>'+esc(a.free?'官方填寫不用錢':a.fee||'')+'</span></div>'+
    '<p class="vst"><span class="vsl">線上申辦</span>'+esc(a.steps)+'</p>'+
@@ -784,7 +825,7 @@ function visaFind(L,q0){const q=q0.replace(/臺/g,'台').trim();if(!q)return[];c
 function visaPage(){const L=DATA.countries?DATA.countries.list:[];
   const draw=q=>{const f=visaFind(L,q),N=40;
     $('#vl').innerHTML=!q.trim()?'<div class="vhint"><p>直接打字找，例如：</p><p>'+['英國','泰國','歐洲','美國','電子簽','要付費'].map(x=>'<span>'+esc(x)+'</span>').join('')+'</p><p class="muted">打國家、城市（例：倫敦、峇里）、地區或簽證種類都可以。</p></div>':
-      f.length?f.slice(0,N).map(c=>'<div class="card vz">'+visaItem(c)+'</div>').join('')+(f.length>N?'<p class="muted">還有 '+(f.length-N)+' 個，打更多字縮小範圍。</p>':''):'<p class="muted">找不到「'+esc(q)+'」。試試國家全名，或打城市名。</p>';
+      f.length?f.slice(0,N).map(c=>'<div class="card vz">'+visaItem(c,true)+'</div>').join('')+(f.length>N?'<p class="muted">還有 '+(f.length-N)+' 個，打更多字縮小範圍。</p>':''):'<p class="muted">找不到「'+esc(q)+'」。試試國家全名，或打城市名。</p>';
     $('#vn').textContent=q.trim()?f.length+' 個結果':''};
   app.innerHTML=top('簽證查詢',1,'#9CCB9A')+(visaStale()?'<p class="vwarn">資料已經超過半年，跟 Claude 說「更新簽證」。</p>':'')+
    '<div class="vsw"><span aria-hidden="true">🔍</span><input class="vsrch" id="vq" type="search" enterkeyhint="search" autocomplete="off" placeholder="打國家或城市，例：英國、倫敦" aria-label="搜尋簽證"></div><p class="muted" id="vn"></p><div class="vlist" id="vl"></div>'+
@@ -1033,7 +1074,7 @@ function trip(t,tab,di){
     app.querySelectorAll('[data-bk]').forEach(x=>x.onchange=()=>{x.checked?ls.set(x.dataset.bk,'1'):ls.del(x.dataset.bk);route(true)});
     return;
   }else if(tab==='go'){
-    h+=visaCard(t)+(t.cash?'<details class="card tr cashc" open><summary>'+esc(t.cash.title)+'</summary>'+t.cash.items.map(it=>'<div class="tri"><b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>').join('')+'</details>':'')+(t.tickets?'<p class="sec">車票怎麼買</p><p class="muted">標「先訂」的要事先上網買；「現場買」的到了再買就好</p>'+t.tickets.map(k=>'<div class="card item tk"><div class="tkh"><span class="k">'+esc(k.when)+'</span><span class="need'+(k.need==='先訂'?' pre':'')+'">'+esc(k.need)+'</span></div><h3>'+esc(k.route)+'</h3><p>'+esc(k.how)+'</p><dl><dt>去哪買</dt><dd>'+k.where.map(w=>/^https:\/\//.test(w[1])?'<a class="map" href="'+esc(w[1])+'" target="_blank" rel="noopener noreferrer">'+esc(w[0])+' ↗</a>':esc(w[0])).join('　')+'</dd>'+(k.pay?'<dt>怎麼付</dt><dd>'+esc(k.pay)+'</dd>':'')+'<dt>什麼時候</dt><dd>'+esc(k.timing)+'</dd>'+(k.tip?'<dt>小提醒</dt><dd>'+esc(k.tip)+'</dd>':'')+'</dl></div>').join(''):'')+(t.transit?'<p class="sec">怎麼移動</p>'+t.transit.map((g,i)=>'<details class="card tr"'+(i===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(it=>'<div class="tri"><b>'+esc(it.t)+'</b>'+(it.n?'<p>'+esc(it.n)+'</p>':'')+'</div>').join('')+'</details>').join('')+(t.map==='naver'?'<p class="muted" style="margin-top:8px">行程裡的「地圖」會打開 Naver Map，進去後按「路線」就能查怎麼搭。</p>':'<p class="muted" style="margin-top:8px">行程裡每個地點的「怎麼去」會用 Google Maps 從你現在的位置查大眾運輸路線。</p>'):'')+'<p class="sec">航班</p>'+t.flights.map(f=>'<div class="card item"><span class="k">'+esc(f.when)+'</span><h3>'+esc(f.from)+' → '+esc(f.to)+'</h3><p>'+esc(f.note)+'</p></div>').join('')+
+    h+=visaCard(t)+(t.cash?'':moneyCard(t))+transitCards(t)+(t.cash?'<details class="card tr cashc" open><summary>'+esc(t.cash.title)+'</summary>'+t.cash.items.map(it=>'<div class="tri"><b>'+esc(it[0])+'</b><p>'+esc(it[1])+'</p></div>').join('')+'</details>':'')+(t.tickets?'<p class="sec">車票怎麼買</p><p class="muted">標「先訂」的要事先上網買；「現場買」的到了再買就好</p>'+t.tickets.map(k=>'<div class="card item tk"><div class="tkh"><span class="k">'+esc(k.when)+'</span><span class="need'+(k.need==='先訂'?' pre':'')+'">'+esc(k.need)+'</span></div><h3>'+esc(k.route)+'</h3><p>'+esc(k.how)+'</p><dl><dt>去哪買</dt><dd>'+k.where.map(w=>/^https:\/\//.test(w[1])?'<a class="map" href="'+esc(w[1])+'" target="_blank" rel="noopener noreferrer">'+esc(w[0])+' ↗</a>':esc(w[0])).join('　')+'</dd>'+(k.pay?'<dt>怎麼付</dt><dd>'+esc(k.pay)+'</dd>':'')+'<dt>什麼時候</dt><dd>'+esc(k.timing)+'</dd>'+(k.tip?'<dt>小提醒</dt><dd>'+esc(k.tip)+'</dd>':'')+'</dl></div>').join(''):'')+(t.transit?'<p class="sec">怎麼移動</p>'+t.transit.map((g,i)=>'<details class="card tr"'+(i===0?' open':'')+'><summary>'+esc(g.title)+'</summary>'+g.items.map(it=>'<div class="tri"><b>'+esc(it.t)+'</b>'+(it.n?'<p>'+esc(it.n)+'</p>':'')+'</div>').join('')+'</details>').join('')+(t.map==='naver'?'<p class="muted" style="margin-top:8px">行程裡的「地圖」會打開 Naver Map，進去後按「路線」就能查怎麼搭。</p>':'<p class="muted" style="margin-top:8px">行程裡每個地點的「怎麼去」會用 Google Maps 從你現在的位置查大眾運輸路線。</p>'):'')+'<p class="sec">航班</p>'+t.flights.map(f=>'<div class="card item"><span class="k">'+esc(f.when)+'</span><h3>'+esc(f.from)+' → '+esc(f.to)+'</h3><p>'+esc(f.note)+'</p></div>').join('')+
        '<p class="sec">住宿</p>'+t.stays.map(s=>'<div class="card item"><span class="k">'+esc(s.when)+'</span><h3>'+esc(s.name)+'</h3><p>'+esc(s.note)+'</p></div>').join('');
   }else if(tab==='alerts'){
     const L=rems(t),st=startOf(t);
