@@ -208,6 +208,15 @@ html[data-font=serif] h1,html[data-font=serif] h2,html[data-font=serif] h3{font-
 .tc small{font-size:12.5px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc em{font-style:normal;font-family:var(--round);font-size:13px;color:var(--acc);margin-top:6px}
 .tc:active,.nxh:active{transform:scale(.985)}
+[data-trip]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pinb{position:absolute;top:12px;left:12px;font-size:18px;background:rgba(255,254,250,.93);border-radius:12px;padding:2px 7px}
+.hsheet{position:fixed;inset:0;z-index:40;background:rgba(30,22,18,.35);display:flex;align-items:flex-end;justify-content:center;animation:fadein .15s}
+.hsb{width:min(100%,520px);background:var(--card);border-radius:24px 24px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:8px}
+.hst{font-family:var(--round);font-size:18px;margin:2px 4px 6px}.hst small{display:block;font-size:13px;color:var(--ink2);font-family:var(--sans)}
+.hsb button{font:inherit;font-size:16px;padding:13px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);text-align:left}
+.hsb .hdel{color:var(--acc)}.hsb .hdel[data-sure]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.hsb .hx{text-align:center;background:var(--bg)}.hsm{margin:0 4px;font-size:13px}
+@keyframes fadein{from{opacity:0}}
 .av{flex:none;width:46px;height:46px;border-radius:50%;border:2px solid #FFFEFA;box-shadow:0 2px 8px rgba(120,80,50,.18);background:var(--soft) center/cover no-repeat;display:grid;place-items:center;font-family:var(--round);font-size:20px;color:var(--ink);text-decoration:none}
 /* settings */
 .st{padding:18px 16px;margin-top:12px}
@@ -702,7 +711,8 @@ let COUNTRIES=[];
 const VK={home:'國內',free:'免簽證',eta:'免簽，要先上網申請',voa:'落地簽證',evisa:'電子簽證'};
 const SWATCH=['#F2BC3A','#E9C46A','#D6D27A','#B5D58C','#9CCB9A','#6FC2A0','#7FB7B0','#7CC6D6','#8FC0DA','#8FB3E8','#9FA8DA','#B39DDB','#C38FD1','#D9A5C4','#F4A6B5','#E58C8A','#E8875F','#F2A65A','#FFB38A','#E6B8A2','#C8B08E','#B9A38B','#A7B4C2','#C9C2B8'];
 function localTrips(){try{return JSON.parse(ls.get('tn-local')||'[]')}catch(e){return[]}}
-function mergeLocal(){const ids=SERVER.map(t=>t.id),L=localTrips(),keep=L.filter(t=>ids.indexOf(t.id)<0);if(keep.length!==L.length)ls.set('tn-local',JSON.stringify(keep));DATA.trips=SERVER.concat(keep)}
+function mergeLocal(){const ids=SERVER.map(t=>t.id),L=localTrips(),keep=L.filter(t=>ids.indexOf(t.id)<0);if(keep.length!==L.length)ls.set('tn-local',JSON.stringify(keep));const H=idList('tn-hidden');DATA.trips=SERVER.concat(keep).filter(t=>!H.includes(t.id))}
+function idList(k){try{const v=JSON.parse(ls.get(k)||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
 function saveLocalTrip(t){t.updated=Date.now();const L=localTrips().filter(x=>x.id!==t.id);L.push(t);ls.set('tn-local',JSON.stringify(L));mergeLocal();queue({kind:'trip',key:t.id,trip:t});flush()}
 function outbox(){try{return JSON.parse(ls.get('tn-outbox')||'[]')}catch(e){return[]}}
 function queue(item){const o=outbox().filter(x=>x.key!==item.key);item.at=Date.now();o.push(item);ls.set('tn-outbox',JSON.stringify(o))}
@@ -784,19 +794,22 @@ function stub(t){const d=dleft(t);if(d==null)return'<span class="code">'+(t.code
 function home(){
   const now=new Date(),W='日一二三四五六';
   const up=DATA.trips.filter(t=>dleft(t)!=null&&dleft(t)>-t.days.length).sort((a,b)=>a.start<b.start?-1:1),nx=up[0];
-  const rest=DATA.trips.filter(t=>t!==nx).sort((a,b)=>(a.start||'9')<(b.start||'9')?-1:(a.start||'9')>(b.start||'9')?1:0);
+  let rest=DATA.trips.filter(t=>t!==nx).sort((a,b)=>(a.start||'9')<(b.start||'9')?-1:(a.start||'9')>(b.start||'9')?1:0);
   const href=t=>'#t/'+esc(t.id)+'/home/0';
   let h0='<div class="hd"><div><small>'+(now.getMonth()+1)+' 月 '+now.getDate()+' 日・星期'+W[now.getDay()]+(navigator.onLine?'':'・離線')+'</small><h1>'+(ls.get('tn-name')?'嗨，'+esc(ls.get('tn-name')):'旅行手帳')+'</h1></div>'+avatar()+'</div>'+
    '<label class="srch"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.5-4.5"/></svg><input id="q" type="search" placeholder="搜尋旅程、景點、美食、預約、國家" enterkeyhint="search" autocomplete="off" aria-label="搜尋"><button type="button" id="qx" hidden>取消</button></label><div id="qr" class="qr" hidden></div>';
   let h='';const soon=[];DATA.trips.forEach(t=>{const n=nextRem(t);if(n&&n.at-Date.now()<864e5)soon.push([t,n])});
   if(soon.length)h+='<p class="lbl">快到了</p>'+soon.map(([t,n])=>'<a class="card nextr" href="#t/'+esc(t.id)+'/alerts/0"><span class="bell">⏰</span><div><small>'+esc(t.name)+'・'+esc(KIND[n.r.kind]||'')+'</small><b>'+esc(n.r.time)+'　'+esc(remTitle(n.r))+'</b></div><span class="left">'+leftTxt(n.at-Date.now())+'</span></a>').join('');
   if(visaStale())h+='<a class="card nextr" href="#visa"><span class="bell">🛂</span><div><small>簽證資料</small><b>已經超過半年，跟 Claude 說「更新簽證」</b></div></a>';
+  const PIN=idList('tn-pin'),pinned=PIN.map(id=>rest.find(t=>t.id===id)).filter(Boolean);rest=rest.filter(t=>!pinned.includes(t));
+  const tc=t=>'<a class="tc" data-trip="'+esc(t.id)+'" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><span class="fl">'+esc(t.flag||'')+'</span><b>'+esc(t.city||t.name)+(t.local?' '+syncState(t):'')+'</b><small>'+esc(t.name)+'</small><em>'+(dleft(t)==null?'日期未定':dleft(t)>0?dleft(t)+' 天後':dleft(t)>-t.days.length?'旅行中':esc(t.dates))+'</em></a>';
+  if(pinned.length)h+='<p class="lbl">📌 釘選</p><div class="wl">'+pinned.map(tc).join('')+'</div>';
   if(nx){const tabs=[['days','🗓️','行程'],['places','📍','想去'],nx.foods?['food','🍜','必吃']:null,nx.phrases?['say','💬','翻譯']:['go','🚌','交通'],['money','💰','記帳']].filter(Boolean).slice(0,4);
     const pl=(nx.lists||[]).find(L=>/出發前/.test(L.title));let pn=0,pc=0;if(pl)pl.groups.forEach(g=>g.items.forEach(it=>{pn++;if(ls.get('tn-ck-'+nx.id+'-'+pl.title+'-'+it.t)==='1')pc++}));
     let rate={...(nx.rate||{})};try{Object.assign(rate,JSON.parse(ls.get('tn-rate-'+nx.id)||'{}'))}catch(e){}
     const fc=(nx.cur||[]).find(c=>c!=='TWD'),SYM={KRW:'₩',JPY:'¥',EUR:'€',USD:'US$',CAD:'C$',GBP:'£',CHF:'CHF ',CZK:'Kč '},per=fc&&rate[fc]?(rate[fc]<.1?1000:rate[fc]<1?100:1):0;
     const d=dleft(nx),cd=d==null?'<small>日期未定</small>':d>0?'<b>'+d+'</b><small>天後出發</small>':'<b>✈</b><small>旅行中</small>';
-    h+='<p class="lbl">下一趟</p><div class="card nxc" style="--c:'+esc(nx.color)+'"><a class="nxh" href="'+href(nx)+'"><img id="nximg" src="'+esc(nx.hero||DATA.hero||'')+'" alt=""><div class="ov"><small>'+esc(nx.flag||'')+' '+esc(nx.name)+'</small><h2>'+esc(nx.city||nx.name)+'</h2><span>'+esc(nx.dates)+'</span></div><div class="cd">'+cd+'</div></a>'+
+    h+='<p class="lbl">下一趟</p><div class="card nxc" style="--c:'+esc(nx.color)+'"><a class="nxh" data-trip="'+esc(nx.id)+'" href="'+href(nx)+'">'+(idList('tn-pin').includes(nx.id)?'<span class="pinb" aria-label="已釘選">📌</span>':'')+'<img id="nximg" src="'+esc(nx.hero||DATA.hero||'')+'" alt=""><div class="ov"><small>'+esc(nx.flag||'')+' '+esc(nx.name)+'</small><h2>'+esc(nx.city||nx.name)+'</h2><span>'+esc(nx.dates)+'</span></div><div class="cd">'+cd+'</div></a>'+
       '<div class="nxs">'+(pl?'<a href="#t/'+esc(nx.id)+'/lists/0"><small>出發前準備</small><b>'+pc+' / '+pn+'</b><i style="--p:'+(pn?Math.round(pc/pn*100):0)+'%"></i></a>':'')+
       (nx.tz?'<div><small>'+esc(nx.city||'當地')+'現在</small><b data-tz="'+esc(nx.tz)+'">'+clockText(nx.tz)+'</b></div>':'')+
       (per?'<a href="#t/'+esc(nx.id)+'/money/0"><small>匯率</small><b>'+esc((SYM[fc]||fc+' ')+per.toLocaleString('en-US'))+'<span>≈ NT$'+(Math.round(rate[fc]*per*10)/10)+'</span></b></a>':'')+'</div>'+
@@ -804,20 +817,39 @@ function home(){
   const upc=[];DATA.trips.forEach(t=>rems(t).forEach(r=>{const at=remAt(t,r);if(at&&at-Date.now()>=864e5)upc.push([t,r,at])}));upc.sort((a,b)=>a[2]-b[2]);
   if(upc.length)h+='<p class="lbl">接下來要做</p><div class="card upl">'+upc.slice(0,3).map(([t,r,at])=>'<a href="#t/'+esc(t.id)+'/alerts/0" style="--c:'+esc(t.color)+'"><i></i><div><b>'+esc(remTitle(r))+'</b><small>'+esc(t.name)+'・'+new Date(at).toLocaleDateString('zh-TW',{month:'numeric',day:'numeric'})+'</small></div><span>'+leftTxt(at-Date.now())+'</span></a>').join('')+'</div>';
   const dated=rest.filter(t=>dleft(t)!=null&&dleft(t)>-t.days.length),wish=rest.filter(t=>dleft(t)==null),past=rest.filter(t=>dleft(t)!=null&&dleft(t)<=-t.days.length);
-  const tc=t=>'<a class="tc" href="'+href(t)+'" style="--c:'+esc(t.color)+'"><span class="fl">'+esc(t.flag||'')+'</span><b>'+esc(t.city||t.name)+(t.local?' '+syncState(t):'')+'</b><small>'+esc(t.name)+'</small><em>'+(dleft(t)==null?'日期未定':dleft(t)>0?dleft(t)+' 天後':dleft(t)>-t.days.length?'旅行中':esc(t.dates))+'</em></a>';
   if(dated.length)h+='<p class="lbl">'+(nx?'之後的旅程':'旅程')+'</p><div class="hs">'+dated.map(tc).join('')+'</div>';
   if(wish.length)h+='<p class="lbl">還沒定日期</p><div class="wl">'+wish.map(tc).join('')+'</div>';
   if(past.length)h+='<p class="lbl">去過的</p><div class="wl">'+past.map(tc).join('')+'</div>';
   h+=''+
-    '<p class="muted foot">沒有網路也能看行程；地圖連結需要網路。清單和記帳只存在這支手機裡。按右下角 ＋ 可以新增旅程。</p><div class="pad-fab"></div>'+
+    (idList('tn-hidden').length?'<p class="muted foot">已刪除 '+idList('tn-hidden').length+' 趟，等 Claude 同步・<a href="#" id="unhide" class="map">全部復原</a></p>':'')+'<p class="muted foot">長按旅程可以釘選或刪除。沒有網路也能看行程；地圖連結需要網路。清單和記帳只存在這支手機裡。按右下角 ＋ 可以新增旅程。</p><div class="pad-fab"></div>'+
     '<a class="fab" href="#new" aria-label="新增旅程"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></a>';
-  app.innerHTML=h0+'<div id="hm">'+h+'</div>';
+  app.innerHTML=h0+'<div id="hm">'+h+'</div>';bindHold();
+  if($('#unhide'))$('#unhide').onclick=e=>{e.preventDefault();const H=idList('tn-hidden');ls.del('tn-hidden');ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>!H.some(id=>x.key==='del-'+id))));mergeLocal();route()};
   if(nx&&$('#nximg'))pTx('readonly',st=>pReq(st.get('hero-'+nx.id))).then(async r=>{const im=$('#nximg');if(r&&im){if(HURL)URL.revokeObjectURL(HURL);HURL=await pDec(r.iv,r.ct);im.src=HURL}}).catch(()=>{});
   const q=$('#q'),qr=$('#qr'),hm=$('#hm'),qx=$('#qx');const sv=sessionStorage.getItem('tn-q')||'';
   const run=()=>{const v=q.value.trim();try{sessionStorage.setItem('tn-q',v)}catch(e){}qx.hidden=!v&&document.activeElement!==q;if(!v){qr.hidden=true;hm.hidden=false;return}hm.hidden=true;qr.hidden=false;qr.innerHTML=searchView(v)};
   q.oninput=run;q.onfocus=()=>{qx.hidden=false};q.onblur=()=>setTimeout(()=>{if(!q.value.trim())qx.hidden=true},150);
   qx.onclick=()=>{q.value='';run();q.blur();qx.hidden=true};if(sv){q.value=sv;run()}
 }
+function bindHold(){let tm=null,fired=false,x0=0,y0=0;
+  app.querySelectorAll('[data-trip]').forEach(a=>{
+    a.addEventListener('touchstart',e=>{fired=false;x0=e.touches[0].clientX;y0=e.touches[0].clientY;tm=setTimeout(()=>{fired=true;if(navigator.vibrate)navigator.vibrate(12);holdSheet(a.dataset.trip)},480)},{passive:true});
+    a.addEventListener('touchmove',e=>{if(tm&&(Math.abs(e.touches[0].clientX-x0)>8||Math.abs(e.touches[0].clientY-y0)>8)){clearTimeout(tm);tm=null}},{passive:true});
+    a.addEventListener('touchend',e=>{clearTimeout(tm);tm=null;if(fired&&e.cancelable)e.preventDefault()});
+    a.addEventListener('contextmenu',e=>{e.preventDefault();if(!fired)holdSheet(a.dataset.trip)});
+    a.addEventListener('click',e=>{if(fired){e.preventDefault();fired=false}})})}
+function holdSheet(id){const t=DATA.trips.find(x=>x.id===id);if(!t||$('.hsheet'))return;const P=idList('tn-pin'),on=P.includes(id);
+  const o=document.createElement('div');o.className='hsheet';o.innerHTML='<div class="hsb" role="dialog" aria-label="'+esc(t.name)+'"><p class="hst">'+esc(t.flag||'')+' '+esc(t.name)+'<small>'+esc(t.dates||'')+'</small></p>'+
+    '<button type="button" data-h="pin">'+(on?'取消釘選':'📌 釘選到首頁上方')+'</button><button type="button" data-h="del" class="hdel">🗑 刪除這趟</button><button type="button" data-h="x" class="hx">取消</button><p class="muted hsm" aria-live="polite"></p></div>';
+  document.body.appendChild(o);const close=()=>o.remove();
+  o.onclick=e=>{const b=e.target.closest('[data-h]');if(!b){if(e.target===o)close();return}const k=b.dataset.h;
+    if(k==='x')return close();
+    if(k==='pin'){ls.set('tn-pin',JSON.stringify(on?P.filter(x=>x!==id):[id].concat(P)));close();route(true);return}
+    if(k==='del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='再按一次確認刪除「'+t.name+'」';o.querySelector('.hsm').textContent=t.local?'這趟只在這支手機，刪掉就沒了。':'會先從這支手機移除；跟 Claude 說「同步」後，才會從網站和其他手機刪掉。';return}
+      if(t.local){ls.set('tn-local',JSON.stringify(localTrips().filter(x=>x.id!==id)));ls.set('tn-outbox',JSON.stringify(outbox().filter(x=>x.key!==id)))}
+      else ls.set('tn-hidden',JSON.stringify(idList('tn-hidden').concat(id)));
+      ls.set('tn-pin',JSON.stringify(P.filter(x=>x!==id)));queue({kind:'delete',key:'del-'+id,trip_id:id,trip_name:t.name});mergeLocal();flush();close();route(true)}};
+  addEventListener('hashchange',close,{once:true})}
 function hl(txt,v){const T=String(txt||''),i=T.toLowerCase().indexOf(v.toLowerCase());if(i<0)return esc(T.length>70?T.slice(0,70)+'…':T);const a=Math.max(0,i-24);return(a?'…':'')+esc(T.slice(a,i))+'<mark>'+esc(T.slice(i,i+v.length))+'</mark>'+esc(T.slice(i+v.length,i+v.length+46))+(i+v.length+46<T.length?'…':'')}
 function searchView(v){const V=v.toLowerCase(),has=(...xs)=>xs.some(x=>x&&String(x).toLowerCase().includes(V)),R=[];
   const add=(e,title,sub,href,t)=>{if(R.length<80)R.push({e,title,sub,href,t})};
